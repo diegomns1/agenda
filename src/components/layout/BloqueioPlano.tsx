@@ -5,6 +5,7 @@ import { linkWhatsApp } from "@/lib/telefone";
 import { SUPORTE_WHATSAPP } from "@/lib/constantes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SoNaWeb } from "@/components/layout/SoNaWeb";
 
 type Props = {
   recurso: Recurso;
@@ -36,7 +37,8 @@ export function BloqueioPlano({ recurso, planoAtual, titulo, descricao, benefici
             Disponível no plano {necessario.nome}
           </CardTitle>
           <CardDescription>
-            Seu plano atual é o <strong>{atual}</strong>. O {necessario.nome} custa {formatarPreco(necessario.preco)} e inclui:
+            Seu plano atual é o <strong>{atual}</strong>. O {necessario.nome}
+            <SoNaWeb como="span"> custa {formatarPreco(necessario.preco)} e</SoNaWeb> inclui:
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -51,16 +53,19 @@ export function BloqueioPlano({ recurso, planoAtual, titulo, descricao, benefici
             </ul>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button asChild>
-              <Link href="/assinatura">Mudar para o {necessario.nome}</Link>
-            </Button>
-            {suporte ? (
-              <Button asChild variant="outline">
-                <a href={linkWhatsApp(suporte, mensagem)} target="_blank" rel="noopener noreferrer">
-                  Falar com o suporte
-                </a>
+            {/* no app da loja não tem caminho para assinar (ver lib/app-da-loja.ts) */}
+            <SoNaWeb>
+              <Button asChild>
+                <Link href="/assinatura">Mudar para o {necessario.nome}</Link>
               </Button>
-            ) : null}
+              {suporte ? (
+                <Button asChild variant="outline">
+                  <a href={linkWhatsApp(suporte, mensagem)} target="_blank" rel="noopener noreferrer">
+                    Falar com o suporte
+                  </a>
+                </Button>
+              ) : null}
+            </SoNaWeb>
             <Button asChild variant="ghost">
               <Link href="/">Voltar</Link>
             </Button>

@@ -12,6 +12,9 @@ import { PagarComPix } from "@/features/assinatura/components/PagarComPix";
 import { AcoesAssinatura } from "@/features/assinatura/components/AcoesAssinatura";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SoNaWeb, SoNoApp } from "@/components/layout/SoNaWeb";
+import { SUPORTE_WHATSAPP } from "@/lib/constantes";
+import { linkWhatsApp } from "@/lib/telefone";
 
 export const metadata: Metadata = { title: "Assinatura" };
 
@@ -44,6 +47,15 @@ export default async function PaginaAssinatura() {
   const pendente = mensalidadeAPagar(cobrancas.filter((c) => !(encerrada && c.assinatura_id === perfil.asaas_subscription_id)));
   // mensalidade por Pix: o código aparece aqui mesmo (abrir a página do Asaas falhava no celular)
   const pix = pendente && pendente.forma === "PIX" && configurado ? await obterPix(pendente.asaas_id).catch(() => null) : null;
+  // No app da Google Play (ver lib/app-da-loja.ts) a página só mostra o plano e a validade: sem preço nem pagamento.
+  const textoNoApp =
+    situacao === "vencida"
+      ? `${emTeste ? "Seu teste grátis terminou" : "Seu acesso terminou"} em ${formatarDataISO(perfil.ativa_ate!)}. Nada foi apagado: clientes, serviços e horários continuam guardados.`
+      : emTeste
+        ? `Teste grátis${perfil.ativa_ate ? ` até ${formatarDataISO(perfil.ativa_ate)}` : ""}, com os recursos do Essencial: agenda, clientes e serviços.`
+        : perfil.ativa_ate
+          ? `Acesso liberado até ${formatarDataISO(perfil.ativa_ate)}.`
+          : "Acesso liberado.";
 
   return (
     <div className="grid gap-5">
@@ -65,6 +77,10 @@ export default async function PaginaAssinatura() {
               <Badge variant="secondary">Teste grátis</Badge>
             ) : null}
           </CardTitle>
+          <SoNoApp>
+            <CardDescription>{textoNoApp}</CardDescription>
+          </SoNoApp>
+          <SoNaWeb>
           <CardDescription>
             {situacao === "vencida"
               ? emTeste
@@ -76,7 +92,9 @@ export default async function PaginaAssinatura() {
                   ? `Acesso liberado até ${formatarDataISO(perfil.ativa_ate)}${perfil.ativa_ate >= hoje ? "" : " (vencido)"}.`
                   : "Sem data de término definida."}
           </CardDescription>
+          </SoNaWeb>
         </CardHeader>
+        <SoNaWeb>
         {pendente && pix?.payload ? (
           <CardContent>
             <PagarComPix
@@ -103,8 +121,24 @@ export default async function PaginaAssinatura() {
             </div>
           </CardContent>
         ) : null}
+        </SoNaWeb>
+        {situacao === "vencida" && SUPORTE_WHATSAPP ? (
+          <SoNoApp>
+            <CardContent>
+              <a
+                href={linkWhatsApp(SUPORTE_WHATSAPP, `Olá! Sou ${perfil.nome} e preciso de ajuda com a minha conta do Vaguinha.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-semibold text-primary underline underline-offset-4"
+              >
+                Falar com o suporte
+              </a>
+            </CardContent>
+          </SoNoApp>
+        ) : null}
       </Card>
 
+      <SoNaWeb>
       {!configurado ? (
         <Card>
           <CardHeader>
@@ -131,6 +165,7 @@ export default async function PaginaAssinatura() {
           ) : null}
         </>
       )}
+      </SoNaWeb>
     </div>
   );
 }

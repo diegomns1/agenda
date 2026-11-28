@@ -3,6 +3,7 @@ import { Geist_Mono, Nunito } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { NOME_APP } from "@/lib/constantes";
 import { META_VERIFICACAO_DOMINIO } from "@/features/rastreio/comum";
+import { SCRIPT_APP_DA_LOJA } from "@/lib/app-da-loja";
 import "./globals.css";
 
 // Nunito: arredondada e amigável, combina com o desenho do logotipo
@@ -56,7 +57,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       className={`${fonteSans.variable} ${fonteMono.variable} h-full antialiased`}
+      // o script abaixo pode marcar data-loja antes de o React assumir a página
+      suppressHydrationWarning
     >
+      <head>
+        {/* app da Google Play: marca <html data-loja> antes de a página aparecer (ver lib/app-da-loja.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_APP_DA_LOJA }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         {children}
         <Toaster position="top-center" richColors />

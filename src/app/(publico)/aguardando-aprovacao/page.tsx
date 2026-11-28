@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SoNaWeb, SoNoApp } from "@/components/layout/SoNaWeb";
 import { redirect } from "next/navigation";
 import { ClockIcon, BanIcon, PauseCircleIcon, CalendarXIcon, AlertTriangleIcon } from "lucide-react";
 import { obterPerfil, situacaoDaConta, type SituacaoConta } from "@/lib/auth";
@@ -80,7 +81,17 @@ export default async function PaginaAguardandoAprovacao() {
       </div>
       <div>
         <h1 className="text-xl font-semibold">{titulo}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{texto}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {situacao === "vencida" ? (
+            <>
+              <SoNaWeb como="span">{texto}</SoNaWeb>
+              {/* no app da loja não tem "escolha um plano" (ver lib/app-da-loja.ts) */}
+              <SoNoApp como="span">Seus clientes, serviços e horários continuam guardados. Se precisar de ajuda, fale com o suporte.</SoNoApp>
+            </>
+          ) : (
+            texto
+          )}
+        </p>
         {motivo ? (
           <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm">
             <span className="font-medium">Motivo:</span> {motivo}
@@ -99,9 +110,11 @@ export default async function PaginaAguardandoAprovacao() {
 
       <div className="grid gap-2">
         {situacao === "vencida" ? (
-          <Button asChild size="lg" className="h-toque sm:h-toque">
-            <Link href="/assinatura">{testeAcabou ? "Escolher meu plano" : "Renovar agora"}</Link>
-          </Button>
+          <SoNaWeb>
+            <Button asChild size="lg" className="h-toque sm:h-toque">
+              <Link href="/assinatura">{testeAcabou ? "Escolher meu plano" : "Renovar agora"}</Link>
+            </Button>
+          </SoNaWeb>
         ) : null}
         {suporte ? (
           <Button asChild size="lg" variant={situacao === "vencida" ? "outline" : "default"} className="h-toque sm:h-toque">

@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
+import { SoNaWeb } from "@/components/layout/SoNaWeb";
 import { toast } from "sonner";
 import { LockIcon } from "lucide-react";
 import { salvarPerfil } from "@/features/perfil/actions";
@@ -210,9 +211,11 @@ export function FormPerfil({ perfil, secao, urlBase, podeAgendamentoOnline }: Pr
                 <LockIcon className="mt-0.5 size-4 shrink-0 text-primary" />
                 <p>
                   Disponível a partir do plano <strong>Profissional</strong>.{" "}
-                  <Link href="/assinatura" className="underline underline-offset-4">
-                    Ver planos
-                  </Link>
+                  <SoNaWeb como="span">
+                    <Link href="/assinatura" className="underline underline-offset-4">
+                      Ver planos
+                    </Link>
+                  </SoNaWeb>
                 </p>
               </div>
             ) : null}

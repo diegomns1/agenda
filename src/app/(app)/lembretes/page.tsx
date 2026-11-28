@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SoNaWeb } from "@/components/layout/SoNaWeb";
 import { redirect } from "next/navigation";
 import { obterPerfil, obterUsuario } from "@/lib/auth";
 import { temRecurso } from "@/lib/planos";
@@ -62,6 +63,7 @@ export default async function PaginaLembretes({ searchParams }: PageProps<"/lemb
       {situacaoZap ? (
         <ConectarWhatsapp inicial={situacaoZap} telefonePerfil={perfil.telefone} />
       ) : evolutionConfigurada() && !temRecurso(perfil.plano, "lembrete_automatico") ? (
+        <SoNaWeb>
         <Link
           href="/assinatura"
           className="flex items-start gap-3 rounded-xl border border-dashed p-4 transition-colors hover:bg-muted/50"
@@ -74,6 +76,7 @@ export default async function PaginaLembretes({ searchParams }: PageProps<"/lemb
             </span>
           </span>
         </Link>
+        </SoNaWeb>
       ) : null}
 
       <ListaLembretes

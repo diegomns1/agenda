@@ -7,6 +7,7 @@ import { ClockIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PLANOS, formatarPreco } from "@/lib/planos";
+import { abertoPeloAppDaLoja } from "@/lib/app-da-loja";
 import { MAXIMO_NO_AVISO, NOVIDADES, type Novidade } from "../conteudo";
 
 /*
@@ -62,10 +63,12 @@ export function AvisoAoEntrar({ usuarioId, hoje, diasDeTeste, contaCriadaEm }: P
     const vistas = ler(chaveNovidades);
     if (vistoHoje === undefined || vistas === undefined) return;
 
-    const teste = diasDeTeste !== null && diasDeTeste >= 0 && diasDeTeste <= AVISAR_FALTANDO && vistoHoje !== hoje;
+    // no app da loja não tem "assine" nem preço (ver lib/app-da-loja.ts)
+    const naLoja = abertoPeloAppDaLoja();
+    const teste = !naLoja && diasDeTeste !== null && diasDeTeste >= 0 && diasDeTeste <= AVISAR_FALTANDO && vistoHoje !== hoje;
     // novas para ela: depois da última que viu e depois de a conta existir
     const desde = vistas && vistas > contaCriadaEm ? vistas : contaCriadaEm;
-    const novidades = NOVIDADES.filter((n) => n.data > desde).slice(0, MAXIMO_NO_AVISO);
+    const novidades = NOVIDADES.filter((n) => n.data > desde && !(naLoja && n.acao?.href === "/assinatura")).slice(0, MAXIMO_NO_AVISO);
     if (!teste && novidades.length === 0) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- só no navegador dá para saber o que este aparelho já mostrou
     setAviso({ teste, novidades });

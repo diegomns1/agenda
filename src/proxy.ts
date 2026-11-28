@@ -114,6 +114,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Tudo, exceto arquivos estáticos, ícones, manifest, service worker e o cron
-    "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|api/cron|api/webhooks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // .well-known: assetlinks.json do app Android (o Google confere sem login)
+    "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|\\.well-known/|api/cron|api/webhooks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

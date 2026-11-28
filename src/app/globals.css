@@ -483,3 +483,9 @@
 .prose-legal table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
 .prose-legal th, .prose-legal td { text-align: left; vertical-align: top; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
 .prose-legal th { font-weight: 600; color: var(--muted-foreground); }
+
+/* App das lojas (ver src/lib/app-da-loja.ts): aberto pelo app da Google Play, some preço/assinar e aparece o texto do app */
+html[data-loja] .so-na-web,
+html:not([data-loja]) .so-no-app {
+  display: none !important;
+}

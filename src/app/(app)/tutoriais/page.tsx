@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SoNaWeb, SoNoApp } from "@/components/layout/SoNaWeb";
 import { ChevronDownIcon, ChevronRightIcon, LockIcon, PlayCircleIcon } from "lucide-react";
 import { obterPerfil } from "@/lib/auth";
 import { PLANOS, temRecurso } from "@/lib/planos";
@@ -27,7 +28,8 @@ export default async function PaginaTutoriais({ searchParams }: { searchParams: 
           const bloqueado = t.plano ? !temRecurso(perfil?.plano, RECURSO[t.plano]) : false;
           const embutido = t.video ? videoEmbutido(t.video) : null;
           return (
-            <li key={t.id} id={t.id}>
+            // "Planos e assinatura" não aparece no app da loja (ver lib/app-da-loja.ts)
+            <li key={t.id} id={t.id} className={t.id === "assinatura" ? "so-na-web" : undefined}>
               <details open={abrir === t.id} className="group rounded-2xl border bg-card open:shadow-sm">
                 <summary className="flex min-h-toque cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
                   <div className="min-w-0 flex-1">
@@ -78,10 +80,17 @@ export default async function PaginaTutoriais({ searchParams }: { searchParams: 
                   </ol>
 
                   {bloqueado ? (
-                    <Link href="/assinatura" className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
-                      Disponível no plano {PLANOS[t.plano!].nome}: ver planos
-                      <ChevronRightIcon className="size-4" aria-hidden />
-                    </Link>
+                    <>
+                      <SoNaWeb>
+                        <Link href="/assinatura" className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                          Disponível no plano {PLANOS[t.plano!].nome}: ver planos
+                          <ChevronRightIcon className="size-4" aria-hidden />
+                        </Link>
+                      </SoNaWeb>
+                      <SoNoApp>
+                        <p className="text-sm font-semibold text-primary">Disponível no plano {PLANOS[t.plano!].nome}</p>
+                      </SoNoApp>
+                    </>
                   ) : t.acao ? (
                     <Link href={t.acao.href} className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
                       {t.acao.rotulo}

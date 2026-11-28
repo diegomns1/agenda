@@ -24,8 +24,9 @@ export default function PaginaExclusaoDeDados() {
 
       <h2>Conta de profissional no Vaguinha</h2>
       <p>
-        Escreva para <a href={`mailto:${EMAIL_CONTATO}`}>{EMAIL_CONTATO}</a> a partir do e-mail da conta, pedindo a exclusão. Apagamos a
-        conta, a agenda, os clientes cadastrados e as conversas em até 30 dias. Registros de pagamento podem ser mantidos pelo prazo
+        No painel ou no app, abra <strong>Perfil → Apagar minha conta</strong> e toque em <strong>Pedir para apagar minha conta</strong>.
+        Se preferir, escreva para <a href={`mailto:${EMAIL_CONTATO}`}>{EMAIL_CONTATO}</a> a partir do e-mail da conta, pedindo a exclusão. Apagamos a
+        conta, a agenda, os clientes cadastrados, os serviços e as conversas em até 30 dias e avisamos no seu e-mail. Registros de pagamento podem ser mantidos pelo prazo
         exigido por lei.
       </p>
 

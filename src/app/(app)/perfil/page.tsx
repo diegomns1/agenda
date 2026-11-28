@@ -12,11 +12,13 @@ import {
   MessageSquareTextIcon,
   PaletteIcon,
   SparklesIcon,
+  Trash2Icon,
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
 import { ehAdmin, obterPerfil, obterUsuario } from "@/lib/auth";
 import { URL_APP } from "@/lib/constantes";
+import { SoNaWeb } from "@/components/layout/SoNaWeb";
 import { formatarDataISO } from "@/lib/datas";
 import { PLANOS, temRecurso } from "@/lib/planos";
 import { IconeWhatsApp } from "@/components/marca/IconeWhatsApp";
@@ -85,6 +87,7 @@ export default async function PaginaPerfil() {
       ? [{ href: "/perfil/assistente", Icone: IconeWhatsApp, titulo: "Assistente no WhatsApp", texto: "Peça marcações por mensagem para a Vaguinha" }]
       : []),
     { href: "/perfil/suporte", Icone: LifeBuoyIcon, titulo: "Suporte", texto: "Tutoriais, dúvidas e sugestões" },
+    { href: "/perfil/apagar-conta", Icone: Trash2Icon, titulo: "Apagar minha conta", texto: "Pedir para apagar a conta e os dados" },
   ];
 
   return (
@@ -122,9 +125,17 @@ export default async function PaginaPerfil() {
           </div>
         </div>
         {linkAtivo ? <LinkAgendamento url={`${URL_APP}/p/${perfil.slug}`} /> : null}
-        <Button asChild variant={linkAtivo ? "outline" : "default"} className="h-toque w-fit sm:h-9">
-          <Link href={podeLink ? "/perfil/link" : "/assinatura"}>{linkAtivo ? "Configurar o link" : podeLink ? "Ativar meu link" : "Ver planos"}</Link>
-        </Button>
+        {podeLink ? (
+          <Button asChild variant={linkAtivo ? "outline" : "default"} className="h-toque w-fit sm:h-9">
+            <Link href="/perfil/link">{linkAtivo ? "Configurar o link" : "Ativar meu link"}</Link>
+          </Button>
+        ) : (
+          <SoNaWeb>
+            <Button asChild className="h-toque w-fit sm:h-9">
+              <Link href="/assinatura">Ver planos</Link>
+            </Button>
+          </SoNaWeb>
+        )}
       </section>
 
       <Lista titulo="Meu negócio" itens={negocio} />
