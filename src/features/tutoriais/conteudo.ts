@@ -14,10 +14,24 @@ export type Tutorial = {
   /** a partir de qual plano a função existe (sem = todos, inclusive o teste) */
   plano?: Exclude<Plano, "teste" | "essencial">;
   passos: string[];
-  /** link do vídeo (YouTube); null = "vídeo em breve" */
+  /** link do vídeo (YouTube ou MP4 do site); null = "vídeo em breve". Se tiver `videoIphone`, este é o do Android. */
   video: string | null;
+  /** quando o passo a passo muda no iPhone e tem vídeo próprio (28/11/2026) */
+  videoIphone?: string;
   acao?: { href: string; rotulo: string };
 };
+
+export type Celular = "android" | "iphone";
+
+/** O vídeo do tutorial para esse celular (sem `videoIphone`, o mesmo para os dois). */
+export function videoPara(t: Tutorial, celular: Celular): string | null {
+  return celular === "iphone" && t.videoIphone ? t.videoIphone : t.video;
+}
+
+/** Pelo "user agent": iPhone/iPad → iphone; o resto → android (que também é o vídeo padrão). */
+export function celularDoNavegador(userAgent: string | null): Celular {
+  return userAgent && /iPhone|iPad|iPod/i.test(userAgent) ? "iphone" : "android";
+}
 
 export const TUTORIAIS: Tutorial[] = [
   {
@@ -85,8 +99,9 @@ export const TUTORIAIS: Tutorial[] = [
       "Android: abra no Chrome e toque em Instalar quando aparecer o aviso (ou menu ⋮ → Instalar app).",
       "Abra pelo ícone novo e, quando o celular perguntar, permita as notificações.",
     ],
-    // o mesmo vídeo que a Serena manda no WhatsApp (features/whatsapp/videos.ts), 21/11/2026
+    // os mesmos vídeos que a Serena manda no WhatsApp (features/whatsapp/videos.ts); iPhone com vídeo próprio desde 28/11/2026
     video: "https://www.vaguinha.app/site/videos/instalar-app.mp4",
+    videoIphone: "https://www.vaguinha.app/site/videos/instalar-app-iphone.mp4",
   },
   {
     id: "lembretes",
@@ -115,8 +130,10 @@ export const TUTORIAIS: Tutorial[] = [
       "As mensagens saem entre 7h e 21h, com um intervalo entre uma e outra. Você continua usando o WhatsApp normalmente.",
       "Essa conexão não é oficial do WhatsApp. Por isso a Vaguinha manda poucas mensagens e só para quem tem horário marcado. Dá para desligar quando quiser.",
     ],
-    // vídeo "Conecte seu WhatsApp" (27/11/2026): vai junto quando o Diego manda este tutorial pela Central
-    video: "https://www.vaguinha.app/site/videos/lembrete-automatico.mp4",
+    // vídeos "Como conectar o WhatsApp", um de cada celular (28/11/2026). Vão junto quando o Diego manda pela Central
+    // e a Serena manda sozinha quando perguntam (features/whatsapp/videos.ts)
+    video: "https://www.vaguinha.app/site/videos/conectar-whatsapp-android.mp4",
+    videoIphone: "https://www.vaguinha.app/site/videos/conectar-whatsapp-iphone.mp4",
     acao: { href: "/lembretes", rotulo: "Conectar meu WhatsApp" },
   },
   {

@@ -18,8 +18,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { primeiroNome } from "@/lib/texto";
 import { bloquearContato, excluirContato, limparConversa, mandarMensagemPronta, mandarTutorial, type ContatoCentral } from "../central";
-import { TUTORIAIS } from "@/features/tutoriais/conteudo";
-import { videoDoTutorial } from "@/features/tutoriais/whatsapp";
+import { TUTORIAIS, type Celular } from "@/features/tutoriais/conteudo";
+import { temVideoPorCelular, videoDoTutorial } from "@/features/tutoriais/whatsapp";
 import { PLANOS } from "@/lib/planos";
 import { modelosPara, type IdModelo } from "../modelos";
 import { nomeDe } from "./colunas";
@@ -170,10 +170,10 @@ export function BotaoTutoriais({ contato, janelaAberta, aoEnviar }: { contato: C
   const [enviando, setEnviando] = useState<string | null>(null);
   const [, iniciar] = useTransition();
 
-  function mandar(id: string) {
-    setEnviando(id);
+  function mandar(id: string, celular: Celular = "android") {
+    setEnviando(`${id}:${celular}`);
     iniciar(async () => {
-      const r = await mandarTutorial(contato.telefone, id).catch(() => ({ ok: false, erro: "Sem conexão com o painel. Tente de novo." }));
+      const r = await mandarTutorial(contato.telefone, id, celular).catch(() => ({ ok: false, erro: "Sem conexão com o painel. Tente de novo." }));
       setEnviando(null);
       if (!r.ok) {
         toast.error(r.erro ?? "Não foi.");
@@ -196,36 +196,58 @@ export function BotaoTutoriais({ contato, janelaAberta, aoEnviar }: { contato: C
           <DialogHeader>
             <DialogTitle>Mandar tutorial</DialogTitle>
             <DialogDescription>
-              Toque no tutorial e ele vai na hora: passo a passo, link da tela no painel e o vídeo, quando tem.
+              Toque no tutorial e ele vai na hora: passo a passo, link da tela no painel e o vídeo, quando tem. Quando tem um vídeo
+              para cada celular, toque em Android ou iPhone.
               {janelaAberta ? null : " Atenção: essa pessoa não escreve há mais de 24 h, e a Meta só deixa mandar depois que ela escrever de novo."}
             </DialogDescription>
           </DialogHeader>
           <ul className="grid gap-2">
-            {TUTORIAIS.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  onClick={() => mandar(t.id)}
-                  disabled={enviando !== null}
-                  className="flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted/50 disabled:opacity-60"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                      {t.titulo}
-                      {t.plano ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-mini font-bold text-primary">{PLANOS[t.plano].nome}</span> : null}
-                      {videoDoTutorial(t) ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 text-mini font-bold text-muted-foreground">
-                          <PlayIcon className="size-3" aria-hidden />
-                          vídeo
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">{t.resumo}</span>
+            {TUTORIAIS.map((t) => {
+              const titulo = (
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                    {t.titulo}
+                    {t.plano ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-mini font-bold text-primary">{PLANOS[t.plano].nome}</span> : null}
+                    {videoDoTutorial(t) ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 text-mini font-bold text-muted-foreground">
+                        <PlayIcon className="size-3" aria-hidden />
+                        vídeo
+                      </span>
+                    ) : null}
                   </span>
-                  {enviando === t.id ? <Loader2Icon className="size-4 shrink-0 animate-spin" /> : <SendIcon className="size-4 shrink-0 text-primary" />}
-                </button>
-              </li>
-            ))}
+                  <span className="block text-xs text-muted-foreground">{t.resumo}</span>
+                </span>
+              );
+              // um vídeo para cada celular: um botão para cada (28/11/2026)
+              if (temVideoPorCelular(t)) {
+                return (
+                  <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+                    {titulo}
+                    <span className="flex gap-1.5">
+                      {(["android", "iphone"] as const).map((c) => (
+                        <Button key={c} type="button" variant="outline" size="sm" className="h-9 gap-1.5" disabled={enviando !== null} onClick={() => mandar(t.id, c)}>
+                          {enviando === `${t.id}:${c}` ? <Loader2Icon className="animate-spin" /> : <SendIcon className="text-primary" />}
+                          {c === "iphone" ? "iPhone" : "Android"}
+                        </Button>
+                      ))}
+                    </span>
+                  </li>
+                );
+              }
+              return (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() => mandar(t.id)}
+                    disabled={enviando !== null}
+                    className="flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted/50 disabled:opacity-60"
+                  >
+                    {titulo}
+                    {enviando === `${t.id}:android` ? <Loader2Icon className="size-4 shrink-0 animate-spin" /> : <SendIcon className="size-4 shrink-0 text-primary" />}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </DialogContent>
       </Dialog>

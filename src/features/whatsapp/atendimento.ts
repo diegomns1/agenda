@@ -7,7 +7,8 @@ import { primeiroNome } from "@/lib/texto";
 import type { Profile } from "@/types/database";
 import type { MensagemChat } from "@/features/assistente/tipos";
 import { CONHECIMENTO, LINK_CADASTRO } from "./conhecimento";
-import { VIDEO_INSTALAR, videoInstalarDisponivel } from "./videos";
+import type { Celular } from "@/features/tutoriais/conteudo";
+import { algumVideoDisponivel, videoDisponivel, VIDEOS, type AssuntoVideo } from "./videos";
 
 /*
  * Cérebro do WhatsApp oficial para quem NÃO está usando a assistente da agenda:
@@ -41,8 +42,8 @@ export type ResultadoAtendimento = {
   silencio?: boolean;
   chamarEquipe: string | null;
   mandouLink: boolean;
-  /** pediu para mandar o vídeo de como instalar o app (sai logo depois do texto) */
-  videoInstalar?: boolean;
+  /** vídeos de passo a passo para mandar logo depois do texto (videos.ts) */
+  videos?: { assunto: AssuntoVideo; celular: Celular }[];
   anotado: { nome?: string; ramo?: string };
   custoUsd: number;
 };
@@ -123,17 +124,30 @@ e que ela deve falar direto com a profissional.`,
 Se ela for do plano Premium e ainda não conectou a assistente, explique como conectar (Perfil → Assistente no WhatsApp).`,
 };
 
-/** Só existe para a Serena quando o vídeo está publicado (videos.ts). */
-const FERRAMENTA_VIDEO_INSTALAR: Anthropic.Beta.BetaTool = {
-  name: "enviar_video_instalar",
+/** Só existe para a Serena quando há vídeo publicado (videos.ts). Um vídeo de cada celular desde 28/11/2026. */
+const FERRAMENTA_VIDEO: Anthropic.Beta.BetaTool = {
+  name: "enviar_video",
   description:
-    "Manda para a pessoa um vídeo curto que mostra como colocar o Vaguinha na tela do celular (instalar como app, no Android e no iPhone) " +
-    "e liberar as notificações. Use quando ela perguntar como instalar, baixar o app, colocar na tela inicial, achar o app no celular " +
-    "ou quando os lembretes/notificações não chegam porque não instalou. Uma vez por conversa. O vídeo sai logo depois da sua mensagem: " +
+    "Manda para a pessoa um vídeo curto, gravado na tela de um celular, mostrando o passo a passo. Assuntos: " +
+    "\"instalar\" = colocar o Vaguinha na tela do celular (instalar como app) e liberar as notificações; use quando ela perguntar como instalar, " +
+    "baixar o app, colocar na tela inicial, achar o app no celular, ou quando os lembretes/notificações não chegam porque não instalou. " +
+    "\"conectar_whatsapp\" = conectar o WhatsApp dela no painel para o lembrete automático (Premium); use quando ela perguntar como conectar " +
+    "ou ligar o lembrete automático, ou disser que não conseguiu conectar. Não use só para explicar o que é o lembrete automático. " +
+    "Existe um vídeo para Android e outro para iPhone: mande o do celular dela. Se ainda não dá para saber qual é o celular " +
+    "(ela não falou iPhone, Safari, Samsung, Motorola, Xiaomi, Android...), pergunte antes, numa frase curta (ex.: \"Seu celular é Android ou iPhone?\"), " +
+    "e só mande o vídeo depois da resposta. Cada vídeo uma vez por conversa. O vídeo sai logo depois da sua mensagem: " +
     "na sua mensagem diga em 1 frase o passo principal para o celular dela (está na base) e que o vídeo mostra tudo, " +
     "ex.: \"No iPhone é pelo Safari: Compartilhar → Adicionar à Tela de Início. Te mandei um vídeo mostrando\".",
   strict: true,
-  input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  input_schema: {
+    type: "object",
+    properties: {
+      assunto: { type: "string", enum: ["instalar", "conectar_whatsapp"] },
+      celular: { type: "string", enum: ["android", "iphone"] },
+    },
+    required: ["assunto", "celular"],
+    additionalProperties: false,
+  },
 };
 
 export const FERRAMENTAS_ATENDIMENTO: Anthropic.Beta.BetaTool[] = [
@@ -317,7 +331,7 @@ export async function responderAtendimento(e: EntradaAtendimento): Promise<Resul
         max_tokens: 4096, // inclui o raciocínio do Sonnet antes de responder
         output_config: { effort: "medium" },
         system,
-        tools: videoInstalarDisponivel() ? [...FERRAMENTAS_ATENDIMENTO, FERRAMENTA_VIDEO_INSTALAR] : FERRAMENTAS_ATENDIMENTO,
+        tools: algumVideoDisponivel() ? [...FERRAMENTAS_ATENDIMENTO, FERRAMENTA_VIDEO] : FERRAMENTAS_ATENDIMENTO,
         messages: juntas,
       });
       tokens.entrada += msg.usage.input_tokens;
@@ -347,12 +361,20 @@ export async function responderAtendimento(e: EntradaAtendimento): Promise<Resul
           } else if (c.name === "enviar_link_cadastro") {
             resultado.mandouLink = true;
             saida = { link: LINK_CADASTRO };
-          } else if (c.name === "enviar_video_instalar") {
-            const jaMandou = e.historico.some((m) => m.papel === "assistente" && m.texto.includes(VIDEO_INSTALAR.registro));
+          } else if (c.name === "enviar_video") {
+            const assunto: AssuntoVideo = entrada.assunto === "conectar_whatsapp" ? "conectar_whatsapp" : "instalar";
+            const celular: Celular = entrada.celular === "iphone" ? "iphone" : "android";
+            const video = VIDEOS[assunto][celular];
+            const pedidos = (resultado.videos ??= []);
+            const jaMandou =
+              pedidos.some((p) => p.assunto === assunto && p.celular === celular) ||
+              e.historico.some((m) => m.papel === "assistente" && m.texto.includes(video.registro));
             if (jaMandou) {
-              saida = { erro: "O vídeo já foi mandado nesta conversa. Não mande de novo: explique em texto, curto, com o que está na base." };
+              saida = { erro: "Esse vídeo já foi mandado nesta conversa. Não mande de novo: explique em texto, curto, com o que está na base." };
+            } else if (!videoDisponivel(video)) {
+              saida = { erro: "Esse vídeo não está disponível. Explique em texto, curto, com o que está na base." };
             } else {
-              resultado.videoInstalar = true;
+              pedidos.push({ assunto, celular });
               saida = { ok: true, aviso: "O vídeo vai logo depois da sua mensagem. Diga em 1 frase o passo principal e que o vídeo mostra tudo." };
             }
           } else if (c.name === "anotar_contato") {

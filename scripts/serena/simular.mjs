@@ -40,6 +40,7 @@ const jiti = createJiti(import.meta.url, {
 });
 const { responderAtendimento, trechosRepetidos } = await jiti.import(path.join(raiz, "src/features/whatsapp/atendimento.ts"));
 const { CONHECIMENTO } = await jiti.import(path.join(raiz, "src/features/whatsapp/conhecimento.ts"));
+const { VIDEOS } = await jiti.import(path.join(raiz, "src/features/whatsapp/videos.ts"));
 const { pareceRespostaAutomatica, normalizar } = await jiti.import(path.join(raiz, "src/features/whatsapp/robo.ts"));
 const { default: Anthropic } = await import("@anthropic-ai/sdk");
 
@@ -160,10 +161,11 @@ async function rodar(c) {
     conversa.push({ de: "serena", texto: r.texto, avisos, equipe: r.chamarEquipe, link: r.mandouLink });
     if (r.chamarEquipe) equipe.push(r.chamarEquipe);
     historico.push({ papel: "voce", texto }, { papel: "assistente", texto: r.texto });
-    if (r.videoInstalar) {
+    for (const { assunto, celular } of r.videos ?? []) {
       // no servidor o vídeo de verdade sai logo depois do texto (features/whatsapp/videos.ts)
-      conversa.push({ de: "sistema", texto: "A Serena mandou um vídeo de 28 s mostrando como colocar o Vaguinha na tela do celular (Android e iPhone) e liberar as notificações" });
-      historico.push({ papel: "assistente", texto: "🎥 Vídeo: como colocar o Vaguinha na tela do celular" });
+      const v = VIDEOS[assunto][celular];
+      conversa.push({ de: "sistema", texto: `A Serena mandou um vídeo de 30 a 60 s gravado num ${celular === "iphone" ? "iPhone" : "Android"}: ${v.legenda}` });
+      historico.push({ papel: "assistente", texto: v.registro });
     }
     if (r.anotado.nome) jaSabe.nome = r.anotado.nome;
     if (r.anotado.ramo) jaSabe.ramo = r.anotado.ramo;

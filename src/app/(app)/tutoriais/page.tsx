@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { SoNaWeb, SoNoApp } from "@/components/layout/SoNaWeb";
 import { ChevronDownIcon, ChevronRightIcon, LockIcon, PlayCircleIcon } from "lucide-react";
 import { obterPerfil } from "@/lib/auth";
 import { PLANOS, temRecurso } from "@/lib/planos";
 import { SUPORTE_WHATSAPP } from "@/lib/constantes";
-import { TUTORIAIS, videoEmbutido } from "@/features/tutoriais/conteudo";
+import { celularDoNavegador, TUTORIAIS, videoEmbutido } from "@/features/tutoriais/conteudo";
+import { VideoPorCelular } from "@/features/tutoriais/components/VideoPorCelular";
 
 export const metadata: Metadata = { title: "Tutoriais" };
 
@@ -15,6 +17,8 @@ const RECURSO = { profissional: "lembretes", premium: "assistente" } as const;
 export default async function PaginaTutoriais({ searchParams }: { searchParams: Promise<{ abrir?: string }> }) {
   const { abrir } = await searchParams;
   const perfil = await obterPerfil();
+  // tutorial com vídeo do Android e do iPhone abre no do celular de quem está vendo
+  const celular = celularDoNavegador((await headers()).get("user-agent"));
 
   return (
     <div className="grid gap-4">
@@ -48,7 +52,9 @@ export default async function PaginaTutoriais({ searchParams }: { searchParams: 
                 </summary>
 
                 <div className="grid gap-3 border-t px-4 py-3">
-                  {embutido ? (
+                  {t.video && t.videoIphone ? (
+                    <VideoPorCelular android={t.video} iphone={t.videoIphone} inicial={celular} titulo={t.titulo} />
+                  ) : embutido ? (
                     <div className="aspect-video overflow-hidden rounded-xl bg-muted">
                       <iframe
                         src={embutido}
