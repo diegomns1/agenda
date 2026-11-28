@@ -118,8 +118,14 @@ Empresa: DIG STUDIO CRIATIVO LTDA (CNPJ 64.540.250/0001-05), Ourinhos/SP.
   "Ativar notificações neste aparelho", e tocar em Permitir quando o celular perguntar. No iPhone só funciona abrindo pelo
   ícone da tela de início (pelo Safari não dá). Depois disso o aviso chega mesmo com o app fechado.
 - Lembretes não chegam: precisa ter o app adicionado à tela de início e permitir notificações.
-- Lembrete automático (Premium): no painel, tocar no sininho para abrir Lembretes → cartão "Lembrete pelo seu WhatsApp"
+- Onde fica Lembretes: no celular, é o sininho no alto da tela, no canto direito (do lado da foto/menu da conta).
+  A barra de baixo do celular (Hoje, Agenda, Clientes, Stories, Relatório, Perfil) não tem Lembretes.
+  No computador, Lembretes fica na coluna da esquerda. Atalho direto: ${URL_APP}/lembretes
+- Lembrete automático (Premium): no painel, abrir Lembretes → cartão "Lembrete pelo seu WhatsApp"
   → Conectar (com código, pelo próprio celular, ou com QR Code, pelo computador) → ligar "Mandar lembretes sozinha".
+  Para digitar o código ou ler o QR Code, no WhatsApp dela: Dispositivos conectados → Conectar dispositivo
+  (no iPhone, Dispositivos conectados fica em Configurações; no Android, no menu ⋮). Com código: quando abrir a câmera,
+  tocar na opção de conectar com o número de telefone, embaixo, e digitar o código que o painel mostrou.
   Se parar de enviar, conferir nessa mesma tela se o WhatsApp continua conectado. Se não resolver, chamar a equipe.
 - Onde ficam as coisas no painel: Perfil reúne Meus dados, Horários, Layout e cores, Serviços, Mensagens do WhatsApp,
   Assinatura e Suporte (com os tutoriais). O Relatório fica na barra de baixo (no computador, na coluna da esquerda).

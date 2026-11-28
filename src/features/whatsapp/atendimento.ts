@@ -137,7 +137,9 @@ const FERRAMENTA_VIDEO: Anthropic.Beta.BetaTool = {
     "(ela não falou iPhone, Safari, Samsung, Motorola, Xiaomi, Android...), pergunte antes, numa frase curta (ex.: \"Seu celular é Android ou iPhone?\"), " +
     "e só mande o vídeo depois da resposta. Cada vídeo uma vez por conversa. O vídeo sai logo depois da sua mensagem: " +
     "na sua mensagem diga em 1 frase o passo principal para o celular dela (está na base) e que o vídeo mostra tudo, " +
-    "ex.: \"No iPhone é pelo Safari: Compartilhar → Adicionar à Tela de Início. Te mandei um vídeo mostrando\".",
+    "ex.: \"No iPhone é pelo Safari: Compartilhar → Adicionar à Tela de Início. Te mandei um vídeo mostrando\". " +
+    "Se ela disser que o vídeo não abriu ou que prefere por escrito, passe o caminho por texto, passo a passo, com o que está na base; " +
+    "não chame a equipe só por isso.",
   strict: true,
   input_schema: {
     type: "object",
