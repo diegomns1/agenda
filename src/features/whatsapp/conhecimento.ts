@@ -118,6 +118,9 @@ Empresa: DIG STUDIO CRIATIVO LTDA (CNPJ 64.540.250/0001-05), Ourinhos/SP.
   "Ativar notificações neste aparelho", e tocar em Permitir quando o celular perguntar. No iPhone só funciona abrindo pelo
   ícone da tela de início (pelo Safari não dá). Depois disso o aviso chega mesmo com o app fechado.
 - Lembretes não chegam: precisa ter o app adicionado à tela de início e permitir notificações.
+- Permissões e segurança do app: não se baixa arquivo nenhum nem precisa de loja; o próprio Chrome (ou o Safari, no iPhone)
+  coloca o ícone na tela de início. A única permissão que o Vaguinha pede é a de notificações (para os lembretes).
+  Não pede acesso a contatos, localização, câmera nem microfone. Foto só quando ela mesma escolhe uma para subir (logo, foto de serviço).
 - Onde fica Lembretes: no celular, é o sininho no alto da tela, no canto direito (do lado da foto/menu da conta).
   A barra de baixo do celular (Hoje, Agenda, Clientes, Stories, Relatório, Perfil) não tem Lembretes.
   No computador, Lembretes fica na coluna da esquerda. Atalho direto: ${URL_APP}/lembretes
