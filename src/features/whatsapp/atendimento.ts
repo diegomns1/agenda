@@ -8,6 +8,8 @@ import type { Profile } from "@/types/database";
 import type { MensagemChat } from "@/features/assistente/tipos";
 import { CONHECIMENTO, LINK_CADASTRO } from "./conhecimento";
 import { URL_APP } from "@/lib/constantes";
+import { PLANOS_ASSINAVEIS } from "@/features/assinatura/regras";
+import { precoComDesconto } from "@/features/campanhas/regras";
 import type { Celular } from "@/features/tutoriais/conteudo";
 import { algumVideoDisponivel, videoDisponivel, VIDEOS, type AssuntoVideo } from "./videos";
 
@@ -189,6 +191,8 @@ export const FERRAMENTAS_ATENDIMENTO: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
+const reais = (v: number) => `R$ ${v.toFixed(2).replace(".", ",")}`;
+
 function contextoDaPessoa(e: EntradaAtendimento) {
   const linhas = [`Agora: ${formatarData(new Date(), "EEEE, dd/MM/yyyy 'às' HH:mm")} (Brasília).`];
   if (e.jaSabe.nomeWhatsapp) linhas.push(`Nome no WhatsApp: ${e.jaSabe.nomeWhatsapp}.`);
@@ -198,12 +202,23 @@ function contextoDaPessoa(e: EntradaAtendimento) {
     linhas.push(`Cadastro: ${e.perfil.nome}, plano ${PLANOS[e.perfil.plano as keyof typeof PLANOS]?.nome ?? e.perfil.plano}, conta ${e.perfil.status}${e.perfil.ativa_ate ? `, acesso até ${e.perfil.ativa_ate}` : ""}.`);
   }
   if (e.oferta) {
+    const d = e.oferta.desconto;
+    const precos = PLANOS_ASSINAVEIS.map((id) => `${PLANOS[id].nome} ${reais(precoComDesconto(id, d))} (depois ${reais(PLANOS[id].preco)})`).join(", ");
     linhas.push(
-      `Esta pessoa recebeu a campanha de desconto: ${e.oferta.desconto}% no PRIMEIRO mês de qualquer plano, válido até ` +
-        `${formatarData(e.oferta.validaAte, "dd/MM")}. Do 2º mês em diante volta ao preço normal. Como usar: entrar no painel em ` +
-        `Perfil → Assinatura (${URL_APP}/assinatura); os preços já aparecem com o desconto; escolher o plano e tocar em Assinar. ` +
-        `Se ela já tinha gerado a cobrança, é só abrir a mesma tela e tocar em "Usar meu desconto" que a cobrança passa a sair com ` +
-        `desconto. Explicar esse desconto é com você: NÃO chame a equipe só por causa dele (só se der erro ou ela reclamar do valor).`,
+      `Esta pessoa recebeu a campanha de desconto: ${d}% no PRIMEIRO mês, vale para os três planos, até ` +
+        `${formatarData(e.oferta.validaAte, "dd/MM")}. 1º mês: ${precos}. Do 2º mês em diante volta ao preço normal.
+` +
+        `Como usar: entrar no painel em Perfil → Assinatura (link, sempre sozinho numa linha, sem parênteses nem pontuação colada: ` +
+        `${URL_APP}/assinatura). Os preços já aparecem com o desconto; escolher o plano e tocar no botão no fim da tela ("Assinar"). ` +
+        `Se ela já tinha gerado o Pix, abre a mesma tela e toca no botão do fim ("Usar meu desconto", ou "Assinar"/"Mudar para" se ` +
+        `trocar de plano ou de forma de pagamento): o Pix em aberto é atualizado para o valor com desconto. Peça para ela conferir o ` +
+        `valor antes de pagar.
+` +
+        `Se ela disser que não aparece o desconto: peça para entrar no painel (fazer login, se pedir) e abrir Perfil → Assinatura de ` +
+        `novo, ou puxar a tela para atualizar. Só chame a equipe se mesmo assim não aparecer.
+` +
+        `Não existe outro desconto além deste (nem cupom, nem desconto para sempre): diga isso com clareza, sem dar a entender que ` +
+        `a equipe pode conseguir outro. Explicar este desconto é com você: NÃO chame a equipe só por causa dele.`,
     );
   }
   if (e.jaSabe.linkEnviado) linhas.push("O link de cadastro JÁ foi mandado nesta conversa: não mande de novo, a não ser que a pessoa peça ou diga que não abriu.");
