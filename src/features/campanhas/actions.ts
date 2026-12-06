@@ -19,6 +19,9 @@ import { MODELOS_CAMPANHA, OFERTA, type Campanha, type CanalCampanha } from "./r
  */
 
 const POR_VEZ = 20;
+/** o Resend aceita ~2 envios por segundo: uma pausa entre um e-mail e outro */
+const PAUSA_EMAIL_MS = 650;
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function exigirAdmin() {
   if (!ehAdmin(await obterUsuario())) throw new Error("Só o admin pode fazer isso.");
@@ -90,6 +93,13 @@ export async function mandarCampanha(campanha: Campanha, canal: CanalCampanha, i
       const enviado = await enviarEmail(email);
       await registrarEnvio(admin, p, campanha, "email", enviado.enviado, enviado.enviado ? null : (enviado.motivo ?? "falhou"), true);
       ok = enviado.enviado;
+      // 429 = limite do serviço de e-mail (por segundo ou do dia): para aqui; quem ficou recebe quando tocar de novo
+      if (!ok && enviado.motivo?.includes("429")) {
+        r.falhas++;
+        revalidatePath("/admin");
+        return { ...r, erro: "o serviço de e-mail chegou no limite de envios (tente de novo mais tarde ou amanhã)" };
+      }
+      await esperar(PAUSA_EMAIL_MS);
     }
 
     if (!ok) {
