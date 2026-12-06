@@ -4,6 +4,7 @@ import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { hojeISO } from "@/lib/datas";
 import { obterPagamento, type AsaasPagamento } from "@/lib/asaas";
 import { cobrancaPaga, ehPlanoAssinavel, novaValidade } from "@/features/assinatura/regras";
+import { voltarAoPrecoCheio } from "@/features/campanhas/oferta";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,8 @@ export async function POST(request: NextRequest) {
     // Anúncios: primeiro pagamento = virou cliente (Subscribe com o valor; só manda uma vez por profissional)
     const valorPago = Number(pagamento.value) || 0;
     after(() => registrarPrimeiroPagamento(perfil.id, valorPago).catch((e) => console.error("[meta] pagamento", e)));
+    // pagou a 1ª mensalidade com o desconto da campanha: as próximas voltam ao preço cheio (o cron confere de novo)
+    after(() => voltarAoPrecoCheio(perfil.id, admin).catch((e) => console.error("[oferta] voltar ao preço cheio", e instanceof Error ? e.message : e)));
   }
 
   return NextResponse.json({ ok: true, evento: tipo, pagamento: pagamento.id, liberado });

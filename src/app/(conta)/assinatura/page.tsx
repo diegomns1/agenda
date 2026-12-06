@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { obterPerfil, situacaoDaConta } from "@/lib/auth";
 import { asaasConfigurado, ambienteAsaas, ErroAsaas, obterAssinatura, obterPix } from "@/lib/asaas";
-import { formatarDataISO, hojeISO } from "@/lib/datas";
+import { formatarData, formatarDataISO, hojeISO } from "@/lib/datas";
 import { PLANOS } from "@/lib/planos";
 import { listarCobrancas } from "@/features/assinatura/queries";
 import { mensalidadeAPagar } from "@/features/assinatura/regras";
@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { SoNaWeb, SoNoApp } from "@/components/layout/SoNaWeb";
 import { SUPORTE_WHATSAPP } from "@/lib/constantes";
 import { linkWhatsApp } from "@/lib/telefone";
+import { ofertaParaUsar } from "@/features/campanhas/oferta";
 
 export const metadata: Metadata = { title: "Assinatura" };
 
@@ -41,6 +42,8 @@ export default async function PaginaAssinatura() {
   const temAssinatura = Boolean(perfil.asaas_subscription_id) && !encerrada;
   const formaAtual = encerrada ? null : assinatura?.billingType === "CREDIT_CARD" ? "CREDIT_CARD" : assinatura?.billingType === "PIX" ? "PIX" : null;
   const hoje = hojeISO();
+  // campanha de desconto (06/12/2026): 50% na 1ª mensalidade, por alguns dias
+  const oferta = configurado ? await ofertaParaUsar(perfil.id).catch(() => null) : null;
   const emTeste = perfil.plano === "teste";
   const planoAtual = PLANOS[perfil.plano];
   // mensalidade em aberto que vence primeiro (as da assinatura encerrada não valem mais: o link delas não existe)
@@ -151,7 +154,18 @@ export default async function PaginaAssinatura() {
         </Card>
       ) : (
         <>
+          {oferta ? (
+            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+              <p className="text-base font-bold text-primary">{oferta.desconto}% de desconto no seu primeiro mês</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Vale até {formatarData(oferta.validaAte, "dd/MM")}, em qualquer plano. Os preços abaixo já estão com o desconto; a partir
+                do segundo mês a mensalidade volta ao valor normal.
+                {pendente && !oferta.planoAplicado ? " Sua cobrança em aberto ainda está no valor cheio: toque no botão lá embaixo para ela sair com o desconto." : ""}
+              </p>
+            </div>
+          ) : null}
           <EscolherPlano
+            oferta={oferta}
             planoAtual={perfil.plano}
             planoAssinado={perfil.plano_assinado}
             cpfCnpj={perfil.cpf_cnpj}

@@ -77,7 +77,7 @@ export async function motivoParaNaoInsistir(admin: Admin, p: { id: string }, num
 }
 
 /** Já recebeu este tipo (com sucesso, por qualquer canal)? */
-export async function jaRecebeu(admin: Admin, profissionalId: string, tipo: TipoAtivacao, canal?: "whatsapp" | "email") {
+export async function jaRecebeu(admin: Admin, profissionalId: string, tipo: TipoAtivacao | "oferta" | "ajuda_teste", canal?: "whatsapp" | "email") {
   let q = admin.from("ativacao_envios").select("id", { count: "exact", head: true }).eq("profissional_id", profissionalId).eq("tipo", tipo).eq("ok", true);
   if (canal) q = q.eq("canal", canal);
   const { count } = await q;
@@ -115,7 +115,7 @@ export async function precisaReceber(admin: Admin, p: Pessoa, tipo: TipoAtivacao
 export async function registrarEnvio(
   admin: Admin,
   p: { id: string },
-  tipo: TipoAtivacao,
+  tipo: TipoAtivacao | "oferta" | "ajuda_teste",
   canal: "whatsapp" | "email",
   ok: boolean,
   erro: string | null,
@@ -132,7 +132,7 @@ export async function registrarEnvio(
 }
 
 /** A mensagem enviada aparece na Central (conversa e card), como resposta do robô. */
-async function registrarNaCentral(admin: Admin, p: Pessoa, numeroPedido: string, waId: string | null, texto: string, wamid: string) {
+export async function registrarNaCentral(admin: Admin, p: Pessoa, numeroPedido: string, waId: string | null, texto: string, wamid: string) {
   // usa o número como a Meta identifica a pessoa (às vezes sem o 9); se já existe conversa com alguma variação, usa ela
   const { data: existentes } = await admin.from("whatsapp_contatos").select("telefone").in("telefone", [...new Set([waId, ...variacoesCelular(numeroPedido)].filter((x): x is string => Boolean(x)))]);
   const telefone = existentes?.[0]?.telefone ?? waId ?? numeroPedido;

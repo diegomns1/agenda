@@ -2,6 +2,7 @@ import "server-only";
 import type { criarClienteAdmin } from "@/lib/supabase/admin";
 import { hojeISO, somarDias } from "@/lib/datas";
 import { apagarArquivosDoContato } from "@/features/whatsapp/midia";
+import { contasComOfertaValendo } from "@/features/campanhas/oferta";
 
 /*
  * Limpeza automática de contas abandonadas (21/11/2026, pedido do Diego).
@@ -34,8 +35,11 @@ export async function contasAbandonadas(admin: Admin) {
     .lte("ativa_ate", limite)
     .limit(MAXIMO_POR_DIA * 2);
   const alvo: { id: string; nome: string }[] = [];
+  // campanha de desconto (06/12/2026): quem está com a oferta valendo não é apagada antes de a oferta acabar
+  const comOferta = await contasComOfertaValendo(admin);
   for (const p of perfis ?? []) {
     if (alvo.length >= MAXIMO_POR_DIA) break;
+    if (comOferta.has(p.id)) continue;
     // nada cadastrado (um registro de qualquer um já basta para ficar de fora)
     const contagens = await Promise.all(
       (["servicos", "clientes", "agendamentos", "cobrancas"] as const).map((t) =>

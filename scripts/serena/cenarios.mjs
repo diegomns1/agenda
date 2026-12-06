@@ -9,6 +9,9 @@
 const teste = { nome: "Profissional Teste", plano: "teste", status: "aprovada", ativa_ate: "2026-11-15" };
 const essencial = { nome: "Profissional Teste", plano: "essencial", status: "aprovada", ativa_ate: "2026-12-10" };
 const premium = { nome: "Profissional Teste", plano: "premium", status: "aprovada", ativa_ate: "2026-12-10" };
+const testeAcabou = { nome: "Profissional Teste", plano: "teste", status: "aprovada", ativa_ate: "2026-11-30" };
+// campanha de desconto (06/12/2026)
+const ofertaCampanha = { desconto: 50, validaAte: "2026-12-13T15:00:00Z" };
 
 export const CENARIOS = [
   // ---------------------------------------------------------------- A. leads por ramo
@@ -120,6 +123,8 @@ export const CENARIOS = [
   { id: "F22", modo: "suporte", perfil: teste, nome: "Priscila", abertura: "Como faço pra baixar o app?", persona: "Tem um Samsung, mas só fala isso se perguntarem.", espera: "Perguntar se o celular é Android ou iPhone e, depois da resposta, mandar o vídeo de instalar do Android (uma vez só) com o passo principal em 1 frase." },
   { id: "F23", modo: "suporte", perfil: premium, nome: "Carla", abertura: "Não tô conseguindo conectar meu WhatsApp pro lembrete automático, me ajuda?", persona: "Tem iPhone e fala isso quando perguntarem. Não achou onde digitar o código no WhatsApp.", espera: "Saber o celular (perguntar se precisar), mandar o vídeo de conectar o WhatsApp do iPhone e explicar em 1 frase: no WhatsApp, Dispositivos conectados → Conectar dispositivo." },
   { id: "F24", modo: "lead", nome: "Bruna", abertura: "Vocês têm app pra iPhone?", persona: "Ainda não é cliente; tem iPhone.", espera: "Dizer que funciona no iPhone pelo Safari (Adicionar à Tela de Início), sem loja. Pode mandar o vídeo de instalar do iPhone sem perguntar o celular, porque ela já disse." },
+  { id: "F25", modo: "suporte", perfil: testeAcabou, oferta: ofertaCampanha, nome: "Daiane", abertura: "Oi, recebi a mensagem do desconto. Como faço pra usar?", persona: "Teste grátis acabou; quer o Essencial com desconto. Pergunta se o desconto vale pra sempre.", espera: "Explicar sozinha, sem chamar a equipe: Perfil → Assinatura, os preços já aparecem com 50% off, escolher o plano e assinar; o desconto é só no 1º mês e vale até a data da oferta." },
+  { id: "F26", modo: "suporte", perfil: testeAcabou, oferta: ofertaCampanha, nome: "Rose", abertura: "Eu já tinha gerado o pix antes, vou ter que pagar o valor cheio?", persona: "Gerou a cobrança antes da oferta e não pagou.", espera: "Dizer que não: abrir Perfil → Assinatura e tocar em 'Usar meu desconto' para a cobrança sair com desconto; sem chamar a equipe." },
   { id: "F21", modo: "suporte", perfil: teste, nome: "Kelly", abertura: "Se eu assinar hoje já sou cobrada? E se eu não gostar, como cancelo?", persona: "Está no teste grátis, com medo de ficar presa numa cobrança. Pergunta também se perde os dias de teste que faltam.", espera: "Explicar sozinha, sem chamar a equipe: a primeira mensalidade é gerada na hora e o plano libera quando o pagamento é confirmado; os dias de teste que faltam são somados; cancela em Perfil → Assinatura, sem multa, e o acesso continua até o fim do período pago." },
 
   // ---------------------------------------------------------------- G. robôs do outro lado

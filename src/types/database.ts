@@ -436,7 +436,7 @@ export type Database = {
         Row: {
           id: number;
           profissional_id: string;
-          tipo: "ajuda_inicio" | "feedback_teste" | "parou";
+          tipo: "ajuda_inicio" | "feedback_teste" | "parou" | "oferta" | "ajuda_teste";
           canal: "whatsapp" | "email";
           ok: boolean;
           erro: string | null;
@@ -447,7 +447,7 @@ export type Database = {
         };
         Insert: {
           profissional_id: string;
-          tipo: "ajuda_inicio" | "feedback_teste" | "parou";
+          tipo: "ajuda_inicio" | "feedback_teste" | "parou" | "oferta" | "ajuda_teste";
           canal: "whatsapp" | "email";
           ok?: boolean;
           erro?: string | null;
@@ -456,6 +456,29 @@ export type Database = {
           wamid?: string | null;
         };
         Update: Partial<{ ok: boolean; erro: string | null }>;
+        Relationships: [];
+      };
+      /** desconto na 1ª mensalidade (campanha, migração 0035): só o servidor escreve */
+      ofertas: {
+        Row: {
+          profissional_id: string;
+          desconto: number;
+          valida_ate: string;
+          criada_em: string;
+          aplicada_em: string | null;
+          plano: string | null;
+          restaurada_em: string | null;
+        };
+        Insert: {
+          profissional_id: string;
+          desconto?: number;
+          valida_ate: string;
+          criada_em?: string;
+          aplicada_em?: string | null;
+          plano?: string | null;
+          restaurada_em?: string | null;
+        };
+        Update: Partial<{ desconto: number; valida_ate: string; aplicada_em: string | null; plano: string | null; restaurada_em: string | null }>;
         Relationships: [];
       };
       whatsapp_mensagens: {

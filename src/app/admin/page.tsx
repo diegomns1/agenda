@@ -12,6 +12,8 @@ import { formatarData, formatarDataISO, hojeISO } from "@/lib/datas";
 import { PLANOS } from "@/lib/planos";
 import { formatarTelefone } from "@/lib/telefone";
 import { cn } from "@/lib/utils";
+import { Campanhas, type ContaCampanha } from "@/features/campanhas/components/Campanhas";
+import type { Campanha } from "@/features/campanhas/regras";
 
 export const metadata: Metadata = { title: "Contas" };
 
@@ -99,6 +101,26 @@ export default async function PaginaAdmin({ searchParams }: PageProps<"/admin">)
   const testeAcabou = (c: (typeof contas)[number]) => c.status === "aprovada" && c.plano === "teste" && Boolean(c.ativa_ate) && c.ativa_ate! < hoje;
   const qtdTesteAcabou = contas.filter(testeAcabou).length;
   const qtdTesteAcabouSemUsar = contas.filter((c) => testeAcabou(c) && uso.get(c.id)?.nivel === "so_entrou").length;
+  // Campanhas (06/12/2026): quem já recebeu cada uma, por canal
+  const recebeu = new Set((envios ?? []).map((e) => `${e.profissional_id}:${e.tipo}:${e.canal}`));
+  const paraCampanha = (c: (typeof contas)[number], campanha: Campanha, grupo: string): ContaCampanha => ({
+    id: c.id,
+    grupo,
+    temEmail: Boolean(c.email),
+    temWhats: Boolean(c.telefone),
+    jaEmail: recebeu.has(`${c.id}:${campanha}:email`),
+    jaWhats: recebeu.has(`${c.id}:${campanha}:whatsapp`),
+  });
+  const contasCampanha: Record<Campanha, ContaCampanha[]> = {
+    // teste acabou sem assinar, ou gerou a cobrança e não pagou
+    oferta: contas
+      .filter((c) => c.status === "aprovada" && !ehAssinante(c.id) && (testeAcabou(c) || temAberto(c.id)))
+      .map((c) => paraCampanha(c, "oferta", temAberto(c.id) ? "pagamento em aberto" : "teste acabou")),
+    // mexeu, parou, e o teste ainda vale
+    ajuda_teste: contas
+      .filter((c) => c.status === "aprovada" && c.plano === "teste" && Boolean(c.ativa_ate) && c.ativa_ate! >= hoje && uso.get(c.id)?.nivel === "parou")
+      .map((c) => paraCampanha(c, "ajuda_teste", "parou")),
+  };
   const contasDaLista = contas.filter(
     (c) =>
       (!filtroUso || (c.status === "aprovada" && uso.get(c.id)?.nivel === filtroUso)) &&
@@ -238,6 +260,9 @@ export default async function PaginaAdmin({ searchParams }: PageProps<"/admin">)
         </p>
         <BotaoChamarTodas contas={paraChamar} />
       </section>
+
+      {/* a lista de contas só está completa sem o filtro de status */}
+      {!filtro || filtro === "aprovada" ? <Campanhas contas={contasCampanha} /> : null}
 
       <ListaContas contas={contasDaLista} uso={uso} chamadas={chamadas} pagamentos={pagamentos} />
     </div>

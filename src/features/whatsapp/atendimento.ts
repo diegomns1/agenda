@@ -7,6 +7,7 @@ import { primeiroNome } from "@/lib/texto";
 import type { Profile } from "@/types/database";
 import type { MensagemChat } from "@/features/assistente/tipos";
 import { CONHECIMENTO, LINK_CADASTRO } from "./conhecimento";
+import { URL_APP } from "@/lib/constantes";
 import type { Celular } from "@/features/tutoriais/conteudo";
 import { algumVideoDisponivel, videoDisponivel, VIDEOS, type AssuntoVideo } from "./videos";
 
@@ -25,6 +26,8 @@ export type EntradaAtendimento = {
   texto: string;
   /** só no modo suporte */
   perfil?: Pick<Profile, "nome" | "plano" | "status" | "ativa_ate"> | null;
+  /** campanha de desconto valendo para esta conta (06/12/2026) */
+  oferta?: { desconto: number; validaAte: string } | null;
   /** nome/ramo já anotados e se a equipe já foi chamada (para a IA não repetir) */
   jaSabe: { nome: string | null; nomeWhatsapp: string | null; ramo: string | null; equipeChamada: boolean; linkEnviado?: boolean };
   /** a última mensagem veio por áudio (o texto é a transcrição) */
@@ -193,6 +196,15 @@ function contextoDaPessoa(e: EntradaAtendimento) {
   if (e.jaSabe.ramo) linhas.push(`Ramo informado: ${e.jaSabe.ramo}.`);
   if (e.perfil) {
     linhas.push(`Cadastro: ${e.perfil.nome}, plano ${PLANOS[e.perfil.plano as keyof typeof PLANOS]?.nome ?? e.perfil.plano}, conta ${e.perfil.status}${e.perfil.ativa_ate ? `, acesso até ${e.perfil.ativa_ate}` : ""}.`);
+  }
+  if (e.oferta) {
+    linhas.push(
+      `Esta pessoa recebeu a campanha de desconto: ${e.oferta.desconto}% no PRIMEIRO mês de qualquer plano, válido até ` +
+        `${formatarData(e.oferta.validaAte, "dd/MM")}. Do 2º mês em diante volta ao preço normal. Como usar: entrar no painel em ` +
+        `Perfil → Assinatura (${URL_APP}/assinatura); os preços já aparecem com o desconto; escolher o plano e tocar em Assinar. ` +
+        `Se ela já tinha gerado a cobrança, é só abrir a mesma tela e tocar em "Usar meu desconto" que a cobrança passa a sair com ` +
+        `desconto. Explicar esse desconto é com você: NÃO chame a equipe só por causa dele (só se der erro ou ela reclamar do valor).`,
+    );
   }
   if (e.jaSabe.linkEnviado) linhas.push("O link de cadastro JÁ foi mandado nesta conversa: não mande de novo, a não ser que a pessoa peça ou diga que não abriu.");
 

@@ -18,6 +18,7 @@ import { apagarMidiaVelha, BUCKET_WHATSAPP, guardarMidiaRecebida, rotuloMidia } 
 import { transcreverAudio } from "./transcrever";
 import { enviarBotoes, enviarTexto, enviarVideoPorLink, mostrarDigitando } from "./meta";
 import { VIDEOS } from "./videos";
+import { ofertaParaUsar } from "@/features/campanhas/oferta";
 
 /*
  * O que acontece com cada mensagem que chega no WhatsApp oficial da Vaguinha (Central do WhatsApp, 11/11/2026).
@@ -525,11 +526,14 @@ async function atender(
   }
 
   const historico = await historicoRecente(admin, contato.telefone);
+  // campanha de desconto: a Serena sabe explicar como usar
+  const oferta = perfil ? await ofertaParaUsar(perfil.id, admin).catch(() => null) : null;
   const r = await responderAtendimento({
     modo,
     historico,
     texto,
     perfil,
+    oferta,
     anexo,
     veioDeAudio: extra.veioDeAudio,
     jaSabe: {

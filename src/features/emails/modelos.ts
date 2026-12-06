@@ -269,3 +269,37 @@ export function emailFeedbackTeste(para: string, nome: string): Email {
     botao: { texto: "Ver os planos", url: `${URL_APP}/assinatura` },
   });
 }
+
+/** Campanha (06/12/2026): desconto na 1ª mensalidade para quem terminou o teste ou não concluiu o pagamento. */
+export function emailOferta(para: string, nome: string, desconto: number, validaAte: string): Email {
+  return montar({
+    para,
+    assunto: `${desconto}% de desconto no seu primeiro mês`,
+    previa: `Liberei ${desconto}% no primeiro mês de qualquer plano, até ${validaAte}. Sua conta continua guardada.`,
+    titulo: `${desconto}% no primeiro mês, até ${validaAte}`,
+    saudacao: `Oi, ${primeiroNome(nome)}!`,
+    paragrafos: [
+      `Aqui é o Diego, da Vaguinha. Liberei pra você ${desconto}% de desconto na primeira mensalidade de qualquer plano, até ${validaAte}.`,
+      `No Essencial, o primeiro mês sai por ${formatarPreco(Math.round(PLANOS.essencial.preco * (100 - desconto)) / 100)}. Depois volta ao valor normal, sem fidelidade: dá para cancelar quando quiser.`,
+      "Sua conta e tudo o que você cadastrou continuam guardados. Para usar, é só entrar no painel em Perfil → Assinatura e escolher o plano: o desconto já aparece lá.",
+      "Ficou com alguma dúvida? É só responder este e-mail.",
+    ],
+    botao: { texto: "Usar meu desconto", url: `${URL_APP}/assinatura` },
+  });
+}
+
+/** Campanha (06/12/2026): ajuda para quem parou de mexer com o teste ainda valendo. */
+export function emailAjudaTeste(para: string, nome: string, fimDoTeste: string): Email {
+  return montar({
+    para,
+    assunto: "Ainda dá tempo de deixar sua agenda pronta",
+    previa: `Seu teste grátis vai até ${fimDoTeste}. Se travou em alguma parte, a gente te ajuda.`,
+    titulo: `Seu teste vai até ${fimDoTeste}`,
+    saudacao: `Oi, ${primeiroNome(nome)}!`,
+    paragrafos: [
+      `Vi que você começou a montar sua agenda no Vaguinha e deu uma pausa. Seu teste grátis vai até ${fimDoTeste}, então ainda dá tempo.`,
+      "Na tela Tutoriais tem o passo a passo de cada parte, com vídeo. E se travou em alguma coisa, é só responder este e-mail que a gente te ajuda.",
+    ],
+    botao: { texto: "Ver os tutoriais", url: `${URL_APP}/tutoriais` },
+  });
+}

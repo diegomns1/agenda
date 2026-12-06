@@ -26,6 +26,8 @@ import {
 } from "@/lib/asaas";
 import type { EstadoForm } from "@/components/formulario/tipos";
 import { cobrancaPaga, cpfCnpjValido, ehPlanoAssinavel, normalizarCpfCnpj, type PlanoAssinavel } from "./regras";
+import { marcarOfertaAplicada, ofertaParaUsar } from "@/features/campanhas/oferta";
+import { precoComDesconto } from "@/features/campanhas/regras";
 
 function revalidar() {
   revalidatePath("/assinatura");
@@ -90,8 +92,12 @@ export async function assinar(_: EstadoForm, formData: FormData): Promise<Result
   const cpfCnpj = normalizarCpfCnpj(r.data.cpf_cnpj);
   const supabase = await criarClienteServidor();
   const hoje = hojeISO();
-  const descricao = `Vaguinha · plano ${PLANOS[plano].nome}`;
   const referencia = `${perfil.id}:${plano}`;
+  // campanha (06/12/2026): oferta valendo e nunca pagou → a 1ª mensalidade sai com desconto
+  // (depois de paga, a assinatura volta ao preço cheio sozinha: features/campanhas/oferta.ts)
+  const oferta = await ofertaParaUsar(perfil.id).catch(() => null);
+  const valor = oferta ? precoComDesconto(plano, oferta.desconto) : PLANOS[plano].preco;
+  const descricao = `Vaguinha · plano ${PLANOS[plano].nome}${oferta ? ` (${oferta.desconto}% off no 1º mês)` : ""}`;
 
   try {
     // 1) cliente no Asaas (um por profissional). Se o id guardado não existe mais neste Asaas
@@ -127,7 +133,7 @@ export async function assinar(_: EstadoForm, formData: FormData): Promise<Result
       const atual = await obterAssinatura(subscriptionId).catch(() => null);
       if (atual && !atual.deleted && atual.status === "ACTIVE") {
         await atualizarAssinatura(subscriptionId, {
-          value: PLANOS[plano].preco,
+          value: valor,
           description: descricao,
           externalReference: referencia,
           billingType: r.data.forma,
@@ -139,7 +145,7 @@ export async function assinar(_: EstadoForm, formData: FormData): Promise<Result
     if (!subscriptionId) {
       const nova = await criarAssinatura({
         customer: customerId,
-        value: PLANOS[plano].preco,
+        value: valor,
         nextDueDate: hoje,
         description: descricao,
         externalReference: referencia,
@@ -157,6 +163,7 @@ export async function assinar(_: EstadoForm, formData: FormData): Promise<Result
     if (error) return { erro: `Não foi possível salvar a assinatura: ${error.message}` };
 
     for (const p of pagamentos) await espelharCobranca(supabase, perfil.id, plano, p);
+    if (oferta) await marcarOfertaAplicada(perfil.id, plano).catch((e) => console.error("[oferta] marcar aplicada", e));
 
     const pendente = pagamentos
       .filter((p) => p.status === "PENDING" || p.status === "OVERDUE")

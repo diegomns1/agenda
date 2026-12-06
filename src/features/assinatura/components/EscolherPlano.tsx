@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatarPreco, PLANOS, type Plano } from "@/lib/planos";
 import { cn } from "@/lib/utils";
+import { precoComDesconto, type OfertaAtiva } from "@/features/campanhas/regras";
 
 // o que cada plano inclui vem de lib/planos.ts (o mesmo texto do site)
 
@@ -29,11 +30,13 @@ type Props = {
   cpfCnpj: string | null;
   temAssinatura: boolean;
   formaAtual: Forma | null;
+  /** campanha de desconto na 1ª mensalidade (null = sem oferta) */
+  oferta?: OfertaAtiva | null;
 };
 
 type Resultado = EstadoForm & { linkPagamento?: string };
 
-export function EscolherPlano({ planoAtual, planoAssinado, cpfCnpj, temAssinatura, formaAtual }: Props) {
+export function EscolherPlano({ planoAtual, planoAssinado, cpfCnpj, temAssinatura, formaAtual, oferta = null }: Props) {
   const [plano, setPlano] = useState<PlanoAssinavel>(planoAssinado ?? (planoAtual === "teste" ? "premium" : (planoAtual as PlanoAssinavel)));
   const [forma, setForma] = useState<Forma>(formaAtual ?? "PIX");
   const [documento, setDocumento] = useState(formatarCpfCnpj(cpfCnpj));
@@ -60,7 +63,10 @@ export function EscolherPlano({ planoAtual, planoAssinado, cpfCnpj, temAssinatur
 
   // nada mudou: mesmo plano e mesma forma da assinatura ativa
   // (assinatura antiga "a escolher" tem formaAtual null: pode trocar para Pix ou cartão)
-  const mesmoPlano = temAssinatura && planoAssinado === plano && formaAtual === forma;
+  // com oferta ainda não lançada neste plano, o mesmo plano pode ser enviado de novo: a cobrança em aberto passa a ter o desconto
+  const faltaDesconto = Boolean(oferta) && oferta?.planoAplicado !== plano;
+  const mesmoPlano = temAssinatura && planoAssinado === plano && formaAtual === forma && !faltaDesconto;
+  const soAplicaDesconto = temAssinatura && planoAssinado === plano && formaAtual === forma && faltaDesconto;
   const soTrocaForma = temAssinatura && planoAssinado === plano && formaAtual !== forma;
 
   return (
@@ -101,12 +107,22 @@ export function EscolherPlano({ planoAtual, planoAssinado, cpfCnpj, temAssinatur
                       <span className="gradiente-marca rounded-full px-2 py-0.5 text-mini font-bold text-white">Mais escolhido</span>
                     ) : null}
                   </div>
-                  <span className="grid">
-                    <span className="text-xs text-muted-foreground">
-                      De <s className="tabular-nums">{formatarPreco(p.precoAnterior).replace("/mês", "")}</s> por
+                  {oferta ? (
+                    <span className="grid">
+                      <span className="text-xs font-semibold text-primary">1º mês com {oferta.desconto}% off</span>
+                      <span className="text-xl font-extrabold tracking-tight tabular-nums">
+                        {formatarPreco(precoComDesconto(id, oferta.desconto)).replace("/mês", "")}
+                      </span>
+                      <span className="text-xs text-muted-foreground tabular-nums">depois {formatarPreco(p.preco)}</span>
                     </span>
-                    <span className="text-xl font-extrabold tracking-tight tabular-nums">{formatarPreco(p.preco)}</span>
-                  </span>
+                  ) : (
+                    <span className="grid">
+                      <span className="text-xs text-muted-foreground">
+                        De <s className="tabular-nums">{formatarPreco(p.precoAnterior).replace("/mês", "")}</s> por
+                      </span>
+                      <span className="text-xl font-extrabold tracking-tight tabular-nums">{formatarPreco(p.preco)}</span>
+                    </span>
+                  )}
                   <ul className="grid gap-1 text-xs text-muted-foreground">
                     {p.itens.map((t) => (
                       <li key={t} className="flex items-start gap-1.5">
@@ -169,7 +185,7 @@ export function EscolherPlano({ planoAtual, planoAssinado, cpfCnpj, temAssinatur
 
           <div className="flex flex-wrap items-center gap-3">
             <BotaoEnviar className="w-auto px-6" textoCarregando="Gerando cobrança..." disabled={mesmoPlano}>
-              {soTrocaForma ? "Trocar forma de pagamento" : temAssinatura ? `Mudar para ${PLANOS[plano].nome}` : `Assinar ${PLANOS[plano].nome}`}
+              {soAplicaDesconto ? "Usar meu desconto" : soTrocaForma ? "Trocar forma de pagamento" : temAssinatura ? `Mudar para ${PLANOS[plano].nome}` : `Assinar ${PLANOS[plano].nome}`}
             </BotaoEnviar>
             {estado.ok && estado.linkPagamento && forma !== "PIX" ? (
               <a href={estado.linkPagamento} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-4">

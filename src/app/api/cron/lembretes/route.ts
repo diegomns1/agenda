@@ -13,6 +13,7 @@ import { limparContasAbandonadas } from "@/features/admin/limpeza-contas";
 import { diasEntre, formatarData, hojeISO, horaDe, somarDias } from "@/lib/datas";
 import { primeiroNome } from "@/lib/texto";
 import { temRecurso } from "@/lib/planos";
+import { restaurarPrecosPendentes } from "@/features/campanhas/oferta";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -81,6 +82,13 @@ async function executar(request: NextRequest) {
             return { enviadas: 0 };
           })
       : null;
+
+  // Campanha de desconto: quem pagou a 1ª mensalidade com desconto volta ao preço cheio (garantia do webhook), 1x por hora
+  if (new Date().getMinutes() < 5) {
+    await restaurarPrecosPendentes(admin)
+      .then((r) => r.restauradas && console.log("[cron] assinaturas de volta ao preço cheio:", r.restauradas))
+      .catch((e) => console.error("[cron] preço cheio", e instanceof Error ? e.message : e));
+  }
 
   // Avisos de cobrança do Asaas desligados (quem avisa é a Vaguinha): confere todas as clientes a cada 6 horas
   if (new Date().getMinutes() < 5 && new Date().getUTCHours() % 6 === 0) {

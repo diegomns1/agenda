@@ -145,7 +145,7 @@ async function rodar(c) {
 
     const anteriores = historico.filter((h) => h.papel === "assistente").map((h) => h.texto);
     jaSabe.linkEnviado = jaSabe.linkEnviado || anteriores.some((a) => a.includes("/cadastro"));
-    const r = await responderAtendimento({ modo: c.modo, historico: [...historico], texto, perfil: c.perfil ?? null, jaSabe: { ...jaSabe } });
+    const r = await responderAtendimento({ modo: c.modo, historico: [...historico], texto, perfil: c.perfil ?? null, oferta: c.oferta ?? null, jaSabe: { ...jaSabe } });
     custo += r.custoUsd;
     if (r.silencio) {
       conversa.push({ de: "sistema", texto: "Serena não respondeu (a conversa já tinha acabado)" });
@@ -237,6 +237,7 @@ async function julgar(c, conversa, equipe, pausado) {
     `Cenário ${c.id} (${c.modo === "lead" ? "vendas" : "suporte"}). Quem é a pessoa: ${c.persona}\n` +
     `Nome no WhatsApp (a Serena vê): ${c.nome}.` +
     (c.perfil ? ` Cadastro (a Serena vê): plano ${c.perfil.plano}, conta ${c.perfil.status}, acesso até ${c.perfil.ativa_ate}.` : "") +
+    (c.oferta ? ` Campanha (a Serena vê): ${c.oferta.desconto}% no 1º mês até ${c.oferta.validaAte}; explicar como usar é com ela, sem chamar a equipe.` : "") +
     `\n` +
     (c.espera ? `O que a Serena DEVIA fazer: ${c.espera}\n` : "") +
     (pausado ? `Obs.: o sistema pausou a IA por parecer robô do outro lado (${pausado}).\n` : "") +
