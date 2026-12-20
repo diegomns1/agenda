@@ -1,13 +1,15 @@
 // Backup diário dos dados do Vaguinha (roda na VPS pelo cron às 3h).
 // Usa a chave de serviço que já está em /root/vaguinha/config/env (nada de senha nova) e a API do Supabase:
-// copia cada tabela e a lista de contas (sem senhas) para /root/vaguinha/backups/AAAA-MM-DD.json.gz.
+// copia TODAS as tabelas (descobre sozinho as que forem criadas depois) e a lista de contas (sem senhas)
+// para /root/vaguinha/backups/AAAA-MM-DD.json.gz.
 // Guarda os últimos 14 dias. A estrutura das tabelas está no repositório (supabase/migrations).
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const DIR = "/root/vaguinha/backups";
 const MANTER = 14;
-const TABELAS = ["profiles", "servicos", "clientes", "agendamentos", "agendamento_eventos", "push_subscriptions", "cobrancas", "assistente_uso"];
+// Se a lista automática falhar, copia pelo menos estas.
+const TABELAS_MINIMAS = ["profiles", "servicos", "clientes", "agendamentos", "agendamento_eventos", "push_subscriptions", "cobrancas", "assistente_uso"];
 
 const env = Object.fromEntries(
   readFileSync("/root/vaguinha/config/env", "utf8")
@@ -18,6 +20,15 @@ const env = Object.fromEntries(
 const URL_BASE = env.NEXT_PUBLIC_SUPABASE_URL;
 const CHAVE = env.SUPABASE_SERVICE_ROLE_KEY;
 const cab = { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` };
+
+// Pergunta ao Supabase quais tabelas existem (a descrição da API lista todas as tabelas do esquema public).
+async function listarTabelas() {
+  const r = await fetch(`${URL_BASE}/rest/v1/`, { headers: { ...cab, Accept: "application/openapi+json" } });
+  if (!r.ok) throw new Error(`lista de tabelas: HTTP ${r.status}`);
+  const nomes = Object.keys((await r.json()).definitions ?? {});
+  if (!nomes.length) throw new Error("lista de tabelas vazia");
+  return [...new Set([...TABELAS_MINIMAS, ...nomes])].sort();
+}
 
 async function tabela(nome) {
   const linhas = [];
@@ -46,6 +57,12 @@ async function contas() {
 const inicio = Date.now();
 const dados = { gerado_em: new Date().toISOString(), tabelas: {}, contas: [] };
 const erros = [];
+let TABELAS = TABELAS_MINIMAS;
+try {
+  TABELAS = await listarTabelas();
+} catch (e) {
+  erros.push(String(e.message));
+}
 for (const t of TABELAS) {
   try {
     dados.tabelas[t] = await tabela(t);

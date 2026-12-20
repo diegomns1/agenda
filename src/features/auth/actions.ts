@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { AVISO_LIMITE, dentroDoLimite, ipDoPedido } from "@/lib/limite";
 import { after } from "next/server";
 import { origemDoPedido, registrarCadastro } from "@/features/rastreio/servidor";
 import { headers } from "next/headers";
@@ -59,6 +60,7 @@ export async function entrar(_: EstadoForm, formData: FormData): Promise<EstadoF
   const valores = valoresDoForm(formData, ["email"]);
   const r = esquemaLogin.safeParse(Object.fromEntries(formData));
   if (!r.success) return { erros: z.flattenError(r.error).fieldErrors, valores };
+  if (!dentroDoLimite(`login:${await ipDoPedido()}`, 20, 15)) return { erro: AVISO_LIMITE, valores };
 
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -76,6 +78,7 @@ export async function cadastrar(_: EstadoForm, formData: FormData): Promise<Esta
   const valores = valoresDoForm(formData, ["nome", "telefone", "email", "aceite", "ramo", "ramo_outro"]);
   const r = esquemaCadastro.safeParse(Object.fromEntries(formData));
   if (!r.success) return { erros: z.flattenError(r.error).fieldErrors, valores };
+  if (!dentroDoLimite(`cadastro:${await ipDoPedido()}`, 8, 60)) return { erro: AVISO_LIMITE, valores };
 
   const telefone = normalizarTelefone(r.data.telefone);
   const supabase = await criarClienteServidor();
@@ -150,6 +153,7 @@ export async function recuperarSenha(_: EstadoForm, formData: FormData): Promise
   const valores = valoresDoForm(formData, ["email"]);
   const r = esquemaRecuperarSenha.safeParse(Object.fromEntries(formData));
   if (!r.success) return { erros: z.flattenError(r.error).fieldErrors, valores };
+  if (!dentroDoLimite(`recuperar:${await ipDoPedido()}`, 5, 60)) return { erro: AVISO_LIMITE, valores };
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.resetPasswordForEmail(r.data.email, {

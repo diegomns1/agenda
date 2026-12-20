@@ -8,6 +8,7 @@ import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { fimDoDia, formatarData, hojeISO, inicioDoDia, instanteEmSP, somarDias, type DataISO } from "@/lib/datas";
 import { primeiroNome } from "@/lib/texto";
 import { valoresDoForm, type EstadoForm } from "@/components/formulario/tipos";
+import { AVISO_LIMITE, dentroDoLimite, ipDoPedido } from "@/lib/limite";
 
 /** Horários livres para a cliente escolher, já respeitando a antecedência mínima. */
 export async function consultarHorariosOnline(
@@ -66,6 +67,13 @@ export async function enviarPedidoOnline(_: EstadoForm, formData: FormData): Pro
   const r = esquemaPedido.safeParse(Object.fromEntries(formData));
   if (!r.success) return { erros: z.flattenError(r.error).fieldErrors, valores };
   const d = r.data;
+
+  // Contra pedidos falsos em série: até 10 pedidos a cada 10 min por aparelho/rede e 3 por hora para o mesmo telefone.
+  const ip = await ipDoPedido();
+  const telefone = d.telefone.replace(/\D/g, "");
+  if (!dentroDoLimite(`pedido:ip:${ip}`, 10, 10) || !dentroDoLimite(`pedido:tel:${d.slug}:${telefone}`, 3, 60)) {
+    return { erro: AVISO_LIMITE, valores };
+  }
 
   const supabase = criarClientePublico();
   const { data, error } = await supabase.rpc("criar_agendamento_online", {

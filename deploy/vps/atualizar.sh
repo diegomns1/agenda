@@ -31,6 +31,10 @@ else
 fi
 pm2 save >/dev/null
 
+# mantém os scripts da VPS iguais aos do repositório (backup diário e este próprio publicador)
+cp "$NOVA/deploy/vps/backup-banco.mjs" "$BASE/backup-banco.mjs"
+cp "$NOVA/deploy/vps/atualizar.sh" "$BASE/atualizar.sh.novo" && mv "$BASE/atualizar.sh.novo" "$BASE/atualizar.sh"
+
 # confere se respondeu
 sleep 4
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: painel.vaguinha.app' 'http://[::1]:3020/login' || true)

@@ -47,6 +47,13 @@ export default function PaginaTermos() {
         O acesso vale até a data de validade da assinatura. Sem renovação, a conta fica em espera (os dados ficam guardados) e
         volta a funcionar quando o pagamento é regularizado. Você pode cancelar a qualquer momento; não há fidelidade nem multa.
       </p>
+      <p>
+        <strong>Desistência em 7 dias:</strong> se você desistir em até 7 dias depois do primeiro pagamento de uma assinatura,
+        devolvemos todo o valor pago, sem precisar dizer o motivo (direito de arrependimento, art. 49 do Código de Defesa do
+        Consumidor). Basta pedir pelo e-mail {EMAIL_CONTATO} ou pelo WhatsApp do Vaguinha. A devolução é feita pelo mesmo meio
+        de pagamento em até 7 dias úteis. Passado esse prazo, quem cancela continua usando até o fim do período já pago, sem
+        devolução proporcional.
+      </p>
 
       <h2>4. Uso correto</h2>
       <p>Você se compromete a não usar o Vaguinha para:</p>

@@ -9,7 +9,24 @@ const supabaseAnonKey =
   process.env.SUPABASE_PUBLISHABLE_KEY ??
   process.env.SUPABASE_ANON_KEY;
 
+// Proteções enviadas em toda resposta:
+// - ninguém pode mostrar o painel dentro de outro site (golpe de "clique escondido");
+// - o navegador não "adivinha" o tipo de arquivo; só fala com o site por HTTPS;
+// - câmera e localização desligadas; microfone só no próprio site (gravar áudio na Central).
+const CABECALHOS_SEGURANCA = [
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self), payment=()" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: CABECALHOS_SEGURANCA }];
+  },
   // Renderização dinâmica clássica (sessão via cookies em toda página da área logada).
   // cacheComponents fica desligado de propósito: simplifica auth + RLS.
   env: {
