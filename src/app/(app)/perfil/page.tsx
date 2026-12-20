@@ -1,22 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ChevronRightIcon,
-  ClockIcon,
-  CreditCardIcon,
-  GiftIcon,
-  LifeBuoyIcon,
-  Link2Icon,
-  LockIcon,
-  LogOutIcon,
-  MessageSquareTextIcon,
-  PaletteIcon,
-  SparklesIcon,
-  Trash2Icon,
-  UserRoundIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRightIcon, ClockIcon, CreditCardIcon, DownloadIcon, GiftIcon, LifeBuoyIcon, Link2Icon, LockIcon, LogOutIcon, MessageSquareTextIcon, PaletteIcon, SparklesIcon, Trash2Icon, UserRoundIcon, type LucideIcon } from "lucide-react";
 import { ehAdmin, obterPerfil, obterUsuario } from "@/lib/auth";
 import { URL_APP } from "@/lib/constantes";
 import { SoNaWeb } from "@/components/layout/SoNaWeb";
@@ -98,6 +83,7 @@ export default async function PaginaPerfil() {
       ? [{ href: "/perfil/assistente", Icone: IconeWhatsApp, titulo: "Assistente no WhatsApp", texto: "Peça marcações por mensagem para a Vaguinha" }]
       : []),
     { href: "/perfil/suporte", Icone: LifeBuoyIcon, titulo: "Suporte", texto: "Tutoriais, dúvidas e sugestões" },
+    { href: "/perfil/baixar-dados", Icone: DownloadIcon, titulo: "Baixar meus dados", texto: "Planilha com suas clientes e atendimentos" },
     { href: "/perfil/apagar-conta", Icone: Trash2Icon, titulo: "Apagar minha conta", texto: "Pedir para apagar a conta e os dados" },
   ];
 
