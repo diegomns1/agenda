@@ -12,15 +12,19 @@ import { FormPerfil } from "@/features/perfil/components/FormPerfil";
 import { UploadLogo } from "@/features/perfil/components/UploadLogo";
 import { SECOES_PERFIL, type SecaoPerfil } from "@/features/perfil/schema";
 import { ConectarWhatsApp } from "@/features/whatsapp/components/ConectarWhatsApp";
+import { FormFidelidade } from "@/features/fidelidade/components/FormFidelidade";
+import { META_PADRAO } from "@/features/fidelidade/regras";
+import { hojeISO } from "@/lib/datas";
 import { descreverNumero, whatsappLiberadoPara } from "@/features/whatsapp/numero";
 
-/* Telas do Perfil (15/11/2026): /perfil/dados, /horarios, /aparencia, /link, /assistente e /suporte. */
+/* Telas do Perfil (15/11/2026): /perfil/dados, /horarios, /aparencia, /link, /fidelidade (20/12/2026), /assistente e /suporte. */
 
 const TELAS: Record<string, { titulo: string; texto: string }> = {
   dados: { titulo: "Meus dados", texto: "Sua logo, seu nome e como falar com você." },
   horarios: { titulo: "Horários", texto: "Os dias e as horas em que você atende." },
   aparencia: { titulo: "Layout e cores", texto: "O tema do seu painel e as cores da sua marca." },
   link: { titulo: "Link de agendamento", texto: "Para seus clientes pedirem horário sozinhos." },
+  fidelidade: { titulo: "Cartão fidelidade", texto: "A cada atendimento um selo. Completou, ganhou." },
   assistente: { titulo: "Assistente no WhatsApp", texto: "Peça marcações, remarcações e cadastros por mensagem." },
   suporte: { titulo: "Suporte", texto: "Tutoriais, dúvidas e sugestões." },
 };
@@ -62,6 +66,17 @@ export default async function PaginaSecaoPerfil({ params }: Props) {
           podeAgendamentoOnline={temRecurso(perfil.plano, "agendamento_online")}
         />
       </>
+    );
+  } else if (secao === "fidelidade") {
+    conteudo = (
+      <FormFidelidade
+        ativa={perfil.fidelidade_ativa}
+        meta={perfil.fidelidade_meta || META_PADRAO}
+        premio={perfil.fidelidade_premio}
+        desde={perfil.fidelidade_desde ?? ""}
+        hoje={hojeISO()}
+        permitido={temRecurso(perfil.plano, "fidelidade")}
+      />
     );
   } else if (secao === "assistente") {
     // o quadro só existe com o número oficial configurado (e, em teste, só para admin)

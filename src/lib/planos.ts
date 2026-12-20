@@ -43,13 +43,14 @@ export const PLANOS = {
     curto: "Profissional",
     preco: 29.9,
     precoAnterior: 39.9,
-    descricao: "Tudo do Essencial + link de agendamento + lembretes.",
+    descricao: "Tudo do Essencial + link de agendamento + lembretes + cartão fidelidade.",
     para: "Para o cliente marcar sozinho e faltar menos.",
     itens: [
       "Tudo do Essencial",
       "Link para o cliente marcar sozinho",
       "Aviso no seu celular 1 dia e 1 hora antes de cada horário",
       "Lembrete pronto para enviar pelo WhatsApp com um toque",
+      "Cartão fidelidade digital para suas clientes",
     ],
     nivel: 2,
   },
@@ -87,6 +88,8 @@ export const RECURSOS = {
   assistente: { nome: "Assistente de IA", planoMinimo: "premium" as Plano },
   // lembrete que sai sozinho do WhatsApp da própria profissional (src/features/whatsapp-proprio), 15/11/2026
   lembrete_automatico: { nome: "Lembrete automático pelo seu WhatsApp", planoMinimo: "premium" as Plano },
+  // cartão fidelidade digital (src/features/fidelidade), 20/12/2026. Igual a plano_tem_fidelidade (migração 0036)
+  fidelidade: { nome: "Cartão fidelidade", planoMinimo: "profissional" as Plano },
 } as const;
 
 export type Recurso = keyof typeof RECURSOS;

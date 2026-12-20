@@ -7,6 +7,7 @@ import type { criarClienteAdmin } from "@/lib/supabase/admin";
 import { normalizarTelefone, variacoesCelular } from "@/lib/telefone";
 import type { Agendamento, AgendamentoUpdate } from "@/types/database";
 import { contextoDoPerfil, preencher, valoresDoAtendimento } from "@/features/mensagens/modelos";
+import { linkDoCartao, mensagemDoCartao } from "@/features/fidelidade/regras";
 import { configurarAvisos, enviarTextoProprio, estadoInstancia, evolutionConfigurada, VERSAO_AVISOS } from "./evolution";
 import { MENSAGEM_LEMBRETE_2H, MENSAGEM_LEMBRETE_DIA, URL_AVISOS_EVOLUTION } from "./opcoes";
 
@@ -20,6 +21,9 @@ import { MENSAGEM_LEMBRETE_2H, MENSAGEM_LEMBRETE_DIA, URL_AVISOS_EVOLUTION } fro
  *   - atendimento marcado há menos de 1 h espera (a pessoa acabou de combinar).
  * O de 1 dia marca o mesmo check de "avisada" da lista de Lembretes (e não sai se ela já avisou na mão).
  * Se não der (sem telefone, número sem WhatsApp, erro), anota o motivo e o atendimento fica na lista para mandar na mão.
+ *
+ * Cartão fidelidade (20/12/2026): com o cartão ligado, depois do atendimento (30 min a 12 h depois do fim) sai também
+ * "Você ganhou mais um selo", com o link do cartão. Só quando não há lembrete para mandar na rodada.
  */
 
 type Admin = ReturnType<typeof criarClienteAdmin>;
@@ -29,6 +33,9 @@ const HORA_FIM = 21;
 const MAXIMO_POR_DIA = 80;
 /** Acabou de ser marcado: espera 1 h antes de lembrar. Depois disso, manda normalmente. */
 const ESPERA_DEPOIS_DE_MARCAR_MIN = 60;
+/** Aviso de selo: sai entre 30 min e 12 h depois do fim do atendimento. */
+const SELO_DEPOIS_MIN = 30;
+const SELO_ATE_MIN = 12 * 60;
 
 type Tipo = "dia" | "2h";
 /** Janela de cada lembrete: sai quando o atendimento está entre `de` e `ate` minutos à frente. */
@@ -74,7 +81,7 @@ export async function rodarLembretesAutomaticos(admin: Admin, agora = new Date()
   const ids = conexoes.map((c) => c.profissional_id);
   const { data: perfis } = await admin
     .from("profiles")
-    .select("id, plano, status, ativa_ate, nome, nome_negocio, endereco, slug, agendamento_online")
+    .select("id, plano, status, ativa_ate, nome, nome_negocio, endereco, slug, agendamento_online, fidelidade_ativa, fidelidade_meta, fidelidade_premio, fidelidade_desde")
     .in("id", ids);
   const perfilDe = new Map((perfis ?? []).map((p) => [p.id, p]));
 
@@ -93,11 +100,12 @@ export async function rodarLembretesAutomaticos(admin: Admin, agora = new Date()
 
       // limite do dia (os dois tipos juntos)
       const inicioHoje = inicioDoDiaSP(agora);
-      const [{ count: dia }, { count: duas }] = await Promise.all([
+      const [{ count: dia }, { count: duas }, { count: selos }] = await Promise.all([
         admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("lembrete_auto_erro", null).gte("lembrete_auto_em", inicioHoje),
         admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("lembrete_2h_erro", null).gte("lembrete_2h_em", inicioHoje),
+        admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("aviso_selo_erro", null).gte("aviso_selo_em", inicioHoje),
       ]);
-      if ((dia ?? 0) + (duas ?? 0) >= MAXIMO_POR_DIA) return;
+      if ((dia ?? 0) + (duas ?? 0) + (selos ?? 0) >= MAXIMO_POR_DIA) return;
 
       // conexões criadas antes de avisar respostas: passam a avisar
       if (c.avisos_versao < VERSAO_AVISOS && (await configurarAvisos(c.instancia, URL_AVISOS_EVOLUTION))) {
@@ -176,9 +184,99 @@ export async function rodarLembretesAutomaticos(admin: Admin, agora = new Date()
           return; // 1 por rodada
         }
       }
+
+      // 3) nenhum lembrete nesta rodada: aviso de selo do cartão fidelidade
+      if (perfil.fidelidade_ativa && perfil.fidelidade_desde && temRecurso(perfil.plano, "fidelidade")) {
+        const r = await avisarSelo(admin, c, perfil, proprios, agora);
+        if (r === "enviado") enviados++;
+        else if (r) falhas.push(r);
+      }
     }),
   );
 
   if (falhas.length) console.error("[lembrete automático] falhas:", falhas.join(", "));
   return { enviados, falhas: falhas.length };
+}
+
+type PerfilSelo = {
+  id: string;
+  nome: string;
+  nome_negocio: string | null;
+  fidelidade_meta: number;
+  fidelidade_premio: string;
+  fidelidade_desde: string | null;
+};
+
+/**
+ * Um aviso de selo por rodada: "Agradeço a visita! Você ganhou mais um selo…" com o link do cartão.
+ * Devolve "enviado", o erro do envio, ou null (nada para mandar).
+ */
+async function avisarSelo(
+  admin: Admin,
+  c: { profissional_id: string; instancia: string },
+  perfil: PerfilSelo,
+  proprios: Set<string>,
+  agora: Date,
+): Promise<string | null> {
+  const desde = new Date(`${perfil.fidelidade_desde}T00:00:00-03:00`).toISOString();
+  const { data: candidatos } = await admin
+    .from("agendamentos")
+    .select("*")
+    .eq("profissional_id", c.profissional_id)
+    .eq("tipo", "atendimento")
+    .in("status", ["agendado", "concluido"])
+    .not("cliente_id", "is", null)
+    .is("aviso_selo_em", null)
+    .gte("inicio", desde)
+    .lte("fim", new Date(agora.getTime() - SELO_DEPOIS_MIN * 60_000).toISOString())
+    .gt("fim", new Date(agora.getTime() - SELO_ATE_MIN * 60_000).toISOString())
+    .order("fim", { ascending: true })
+    .limit(1);
+  const a = (candidatos ?? [])[0] as Agendamento | undefined;
+  if (!a?.cliente_id) return null;
+
+  const [{ data: cli }, { count: usouPremio }] = await Promise.all([
+    admin.from("clientes").select("nome, telefone, sem_lembrete_auto, cartao_codigo").eq("id", a.cliente_id).maybeSingle(),
+    admin.from("fidelidade_movimentos").select("id", { count: "exact", head: true }).eq("agendamento_id", a.id),
+  ]);
+  const telefone = normalizarTelefone(cli?.telefone);
+  const motivo = !cli
+    ? "cliente não encontrada"
+    : usouPremio
+      ? "usou o prêmio neste atendimento"
+      : cli.sem_lembrete_auto
+        ? "a cliente pediu para não receber"
+        : !telefone || !/^55\d{10,11}$/.test(telefone)
+          ? "sem telefone"
+          : proprios.has(telefone)
+            ? "é o seu próprio número"
+            : null;
+
+  // reserva (duas rodadas cruzadas: só uma manda)
+  const { data: reservado } = await admin
+    .from("agendamentos")
+    .update({ aviso_selo_em: agora.toISOString(), aviso_selo_erro: motivo })
+    .eq("id", a.id)
+    .is("aviso_selo_em", null)
+    .select("id")
+    .maybeSingle();
+  if (!reservado || motivo || !cli) return null;
+
+  const { data: saldo } = await admin.rpc("fidelidade_calcular", { p_profissional: perfil.id, p_clientes: [a.cliente_id] });
+  const texto = mensagemDoCartao({
+    nome: cli.nome,
+    selos: saldo?.[0]?.selos ?? 0,
+    meta: perfil.fidelidade_meta,
+    premio: perfil.fidelidade_premio,
+    link: linkDoCartao(URL_APP, cli.cartao_codigo),
+    negocio: perfil.nome_negocio?.trim() || perfil.nome,
+    ganhouAgora: true,
+  });
+  const r = await enviarTextoProprio(c.instancia, telefone!, texto, espera(2000, 5000));
+  if (r.ok) {
+    await admin.from("agendamentos").update({ aviso_selo_em: new Date().toISOString(), aviso_selo_erro: null }).eq("id", a.id);
+    return "enviado";
+  }
+  await admin.from("agendamentos").update({ aviso_selo_erro: r.erro ?? "falhou" }).eq("id", a.id);
+  return r.erro ?? "falhou";
 }

@@ -33,6 +33,7 @@ import { SemanaLista } from "./SemanaLista";
 import { VISUAL_DATA } from "@/features/agenda/visual";
 import { FormAgendamento, type ClienteResumo, type InicialForm } from "./FormAgendamento";
 import { LimparAgenda } from "@/features/importar/components/LimparAgenda";
+import type { FidelidadeAgenda } from "@/features/fidelidade/regras";
 
 type Props = {
   visao: Visao;
@@ -44,6 +45,8 @@ type Props = {
   intervaloMin: number;
   mensagens: Mensagens;
   abrirInicial?: InicialForm | null; // vindo de ?novo=atendimento&cliente=...
+  /** cartão fidelidade ligado: selos das clientes do período (presente no detalhe) */
+  fidelidade?: FidelidadeAgenda | null;
 };
 
 const DIA_SEMANA_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -68,7 +71,7 @@ function diaEmSP(iso: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 }
 
-export function AgendaCliente({ visao, data, agendamentos, clientes, servicos, expediente, intervaloMin, mensagens, abrirInicial }: Props) {
+export function AgendaCliente({ visao, data, agendamentos, clientes, servicos, expediente, intervaloMin, mensagens, abrirInicial, fidelidade = null }: Props) {
   const router = useRouter();
 
   // Navegação entre períodos dentro de uma transição: "navegando" esmaece o conteúdo até o próximo chegar
@@ -379,6 +382,7 @@ export function AgendaCliente({ visao, data, agendamentos, clientes, servicos, e
         agendamento={selecionado}
         clientes={clientes}
         mensagens={mensagens}
+        fidelidade={fidelidade}
         aoFechar={() => setSelecionado(null)}
         aoEditar={(a) => {
           setSelecionado(null);

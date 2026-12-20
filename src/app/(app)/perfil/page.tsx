@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
   CreditCardIcon,
+  GiftIcon,
   LifeBuoyIcon,
   Link2Icon,
   LockIcon,
@@ -75,6 +76,16 @@ export default async function PaginaPerfil() {
     { href: "/perfil/aparencia", Icone: PaletteIcon, titulo: "Layout e cores", texto: "Tema do painel e cores da sua marca" },
     { href: "/servicos", Icone: SparklesIcon, titulo: "Serviços", texto: "O que você faz, quanto tempo leva e o valor" },
     { href: "/mensagens", Icone: MessageSquareTextIcon, titulo: "Mensagens do WhatsApp", texto: "Textos de lembrete, confirmação e agradecimento" },
+    {
+      href: "/perfil/fidelidade",
+      Icone: GiftIcon,
+      titulo: "Cartão fidelidade",
+      texto: !temRecurso(perfil.plano, "fidelidade")
+        ? "A partir do plano Profissional"
+        : perfil.fidelidade_ativa
+          ? `Ligado · ${perfil.fidelidade_meta} atendimentos = ${perfil.fidelidade_premio || "prêmio"}`
+          : "Selos a cada atendimento e prêmio no final",
+    },
   ];
   const conta: Item[] = [
     {

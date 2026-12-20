@@ -11,6 +11,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatarData } from "@/lib/datas";
 import { formatarTelefone } from "@/lib/telefone";
 import { LinkWhatsApp } from "@/features/mensagens/components/LinkWhatsApp";
+import { obterPerfil } from "@/lib/auth";
+import { URL_APP } from "@/lib/constantes";
+import { configDoPerfil, selosDasClientes } from "@/features/fidelidade/queries";
+import { linkDoCartao } from "@/features/fidelidade/regras";
+import { CartaoDaCliente } from "@/features/fidelidade/components/CartaoDaCliente";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -19,7 +24,9 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
   const cliente = await obterCliente(id);
   if (!cliente) notFound();
 
-  const historico = await listarHistoricoCliente(id);
+  const [historico, perfil] = await Promise.all([listarHistoricoCliente(id), obterPerfil()]);
+  const fidelidade = perfil ? configDoPerfil(perfil) : null;
+  const selos = fidelidade ? ((await selosDasClientes([id]))[id] ?? 0) : 0;
 
   return (
     <div className="grid gap-5">
@@ -63,6 +70,19 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
           )}
         </CardContent>
       </Card>
+
+      {fidelidade && perfil ? (
+        <CartaoDaCliente
+          clienteId={cliente.id}
+          nome={cliente.nome}
+          telefone={cliente.telefone}
+          selos={selos}
+          meta={fidelidade.meta}
+          premio={fidelidade.premio}
+          negocio={perfil.nome_negocio?.trim() || perfil.nome}
+          link={linkDoCartao(URL_APP, cliente.cartao_codigo)}
+        />
+      ) : null}
 
       <Card>
         <CardHeader>

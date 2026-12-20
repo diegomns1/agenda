@@ -23,6 +23,8 @@ type Props = {
   agendamento: Pick<Agendamento, "id" | "inicio" | "fim" | "valor" | "status" | "cliente_nome" | "servico_nome" | "cliente_avisada_em">;
   telefone: string;
   mensagens: Mensagens;
+  /** texto do cartão fidelidade da cliente (aparece como opção quando o cartão está ligado) */
+  cartao?: string;
   className?: string;
 };
 
@@ -39,7 +41,7 @@ function opcoes(a: Props["agendamento"]): TipoMensagem[] {
  * "Mandar mensagem": abre o WhatsApp de quem vem com o modelo escolhido já preenchido.
  * O lembrete também marca o atendimento como "avisado" (some da lista de Lembretes).
  */
-export function MenuMensagens({ agendamento: a, telefone, mensagens, className }: Props) {
+export function MenuMensagens({ agendamento: a, telefone, mensagens, cartao, className }: Props) {
   const [, iniciar] = useTransition();
   const avisada = Boolean(a.cliente_avisada_em);
 
@@ -79,6 +81,12 @@ export function MenuMensagens({ agendamento: a, telefone, mensagens, className }
             {tipo === "lembrete" && avisada ? <CheckIcon className="ml-auto size-4 text-sucesso-forte" aria-label="já enviado" /> : null}
           </DropdownMenuItem>
         ))}
+        {cartao ? (
+          <DropdownMenuItem className="min-h-toque gap-2.5 text-destaque" onSelect={() => abrirWhatsApp({ telefone, mensagem: cartao })}>
+            <span aria-hidden>🎁</span>
+            Cartão fidelidade
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem className="min-h-toque gap-2.5 text-destaque" onSelect={() => abrirWhatsApp({ telefone })}>
           <span aria-hidden>💬</span>
           Conversa em branco

@@ -8,6 +8,8 @@ import { listarServicos } from "@/features/servicos/queries";
 import { AgendaCliente } from "@/features/agenda/components/AgendaCliente";
 import { mensagensDoPerfil } from "@/features/mensagens/modelos";
 import { URL_APP } from "@/lib/constantes";
+import { configDoPerfil, selosDasClientes } from "@/features/fidelidade/queries";
+import { linkDoCartao, type FidelidadeAgenda } from "@/features/fidelidade/regras";
 import type { Visao } from "@/features/agenda/components/BarraAgenda";
 import type { InicialForm } from "@/features/agenda/components/FormAgendamento";
 
@@ -44,6 +46,22 @@ export default async function PaginaAgenda({ searchParams }: PageProps<"/agenda"
     listarServicos({ somenteAtivos: true }),
   ]);
 
+  // Cartão fidelidade: selos só das clientes que aparecem no período
+  const configFidelidade = configDoPerfil(perfil);
+  let fidelidade: FidelidadeAgenda | null = null;
+  if (configFidelidade) {
+    const ids = [...new Set(agendamentos.filter((a) => a.tipo === "atendimento" && a.cliente_id).map((a) => a.cliente_id!))];
+    const selos = await selosDasClientes(ids);
+    const codigo = new Map(clientes.map((c) => [c.id, c.cartao_codigo]));
+    fidelidade = {
+      ...configFidelidade,
+      negocio: perfil.nome_negocio?.trim() || perfil.nome,
+      clientes: Object.fromEntries(
+        ids.filter((id) => codigo.get(id)).map((id) => [id, { selos: selos[id] ?? 0, link: linkDoCartao(URL_APP, codigo.get(id)!) }]),
+      ),
+    };
+  }
+
   // Abrir o formulário direto (ex.: "Agendar de novo" na ficha da cliente)
   let abrirInicial: InicialForm | null = null;
   if (sp.novo === "atendimento" || sp.novo === "bloqueio") {
@@ -68,6 +86,7 @@ export default async function PaginaAgenda({ searchParams }: PageProps<"/agenda"
         intervaloMin={perfil.intervalo_grade_min}
         mensagens={mensagensDoPerfil(perfil, URL_APP)}
         abrirInicial={abrirInicial}
+        fidelidade={fidelidade}
       />
     </div>
   );

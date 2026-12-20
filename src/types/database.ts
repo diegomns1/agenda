@@ -87,6 +87,12 @@ export type Profile = {
   ramo_outro: string | null;
   tratamento: "ela" | "ele" | "neutro" | null;
   tema: "rosa" | "grafite" | "azul" | "verde" | "lavanda";
+  /** cartão fidelidade (migração 0036) */
+  fidelidade_ativa: boolean;
+  fidelidade_meta: number;
+  fidelidade_premio: string;
+  /** a partir de que dia os atendimentos contam selo ("AAAA-MM-DD") */
+  fidelidade_desde: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -173,6 +179,8 @@ export type Cliente = {
   observacoes: string | null;
   /** respondeu "parar" ao lembrete automático (migração 0027) */
   sem_lembrete_auto?: boolean;
+  /** código do link público do cartão fidelidade (migração 0036) */
+  cartao_codigo: string;
   created_at: string;
   updated_at: string;
 };
@@ -214,8 +222,22 @@ export type Agendamento = {
   cliente_confirmou_em: string | null;
   resposta_cliente: string | null;
   resposta_cliente_em: string | null;
+  /** aviso automático de selo do cartão fidelidade (migração 0036) */
+  aviso_selo_em?: string | null;
+  aviso_selo_erro?: string | null;
   created_at: string;
   updated_at: string;
+};
+
+/** Prêmio usado (selos negativos) ou ajuste à mão no cartão fidelidade (migração 0036). */
+export type FidelidadeMovimento = {
+  id: string;
+  profissional_id: string;
+  cliente_id: string;
+  tipo: "premio" | "ajuste";
+  selos: number;
+  agendamento_id: string | null;
+  created_at: string;
 };
 
 export type AgendamentoInsert = Pick<Agendamento, "profissional_id" | "tipo" | "inicio" | "fim"> &
@@ -493,6 +515,12 @@ export type Database = {
         Update: Partial<{ recebida_em: string }>;
         Relationships: [];
       };
+      fidelidade_movimentos: {
+        Row: FidelidadeMovimento;
+        Insert: Pick<FidelidadeMovimento, "profissional_id" | "cliente_id" | "tipo" | "selos"> & Partial<Pick<FidelidadeMovimento, "agendamento_id">>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       agendamento_eventos: {
         Row: AgendamentoEvento;
         Insert: Pick<AgendamentoEvento, "profissional_id" | "tipo"> & Partial<AgendamentoEvento>;
@@ -508,6 +536,18 @@ export type Database = {
       };
       perfil_publico: {
         Args: { p_slug: string };
+        Returns: Json;
+      };
+      fidelidade_selos: {
+        Args: { p_clientes: string[] };
+        Returns: { cliente_id: string; selos: number }[];
+      };
+      fidelidade_calcular: {
+        Args: { p_profissional: string; p_clientes: string[] };
+        Returns: { cliente_id: string; selos: number }[];
+      };
+      cartao_fidelidade: {
+        Args: { p_codigo: string };
         Returns: Json;
       };
       horarios_ocupados: {

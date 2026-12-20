@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   BanIcon,
   CheckIcon,
+  GiftIcon,
   PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
@@ -36,16 +37,19 @@ import { cn } from "@/lib/utils";
 import type { EstadoForm } from "@/components/formulario/tipos";
 import type { Agendamento, StatusAgendamento } from "@/types/database";
 import type { ClienteResumo } from "./FormAgendamento";
+import { desfazerPremio, usarPremio } from "@/features/fidelidade/actions";
+import { mensagemDoCartao, situacaoDoCartao, textoDoPremio, type FidelidadeAgenda } from "@/features/fidelidade/regras";
 
 type Props = {
   agendamento: Agendamento | null;
   clientes: ClienteResumo[];
   mensagens: Mensagens;
+  fidelidade?: FidelidadeAgenda | null;
   aoFechar: () => void;
   aoEditar: (a: Agendamento) => void;
 };
 
-export function DetalheAgendamento({ agendamento: a, clientes, mensagens, aoFechar, aoEditar }: Props) {
+export function DetalheAgendamento({ agendamento: a, clientes, mensagens, fidelidade = null, aoFechar, aoEditar }: Props) {
   const [confirmando, setConfirmando] = useState<"cancelar" | "excluir" | null>(null);
   const [pendente, iniciar] = useTransition();
 
@@ -73,6 +77,15 @@ export function DetalheAgendamento({ agendamento: a, clientes, mensagens, aoFech
   const status = a ? STATUS_AGENDAMENTO[a.status] : null;
   const IconeStatus = a && a.tipo === "atendimento" ? VISUAL_STATUS[a.status].Icone : null;
   const botao = "h-toque sm:h-8";
+
+  // cartão fidelidade da cliente deste atendimento
+  const cartao = a?.tipo === "atendimento" && a.cliente_id && fidelidade ? fidelidade.clientes[a.cliente_id] : undefined;
+  const situacao = cartao && fidelidade ? situacaoDoCartao(cartao.selos, fidelidade.meta) : null;
+  const premioPronto = Boolean(situacao?.completo) && a !== null && (a.status === "agendado" || a.status === "concluido" || a.status === "pendente");
+  const textoCartao =
+    cartao && fidelidade && a
+      ? mensagemDoCartao({ nome: a.cliente_nome ?? "", selos: cartao.selos, meta: fidelidade.meta, premio: fidelidade.premio, link: cartao.link, negocio: fidelidade.negocio })
+      : undefined;
 
   return (
     <>
@@ -143,12 +156,40 @@ export function DetalheAgendamento({ agendamento: a, clientes, mensagens, aoFech
                 <p className="text-sm whitespace-pre-wrap">{a.observacoes}</p>
               ) : null}
 
+              {premioPronto && a.cliente_id && fidelidade ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm">
+                  <GiftIcon className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <strong>Cartão fidelidade completo!</strong> Ela ganha: {textoDoPremio(fidelidade.premio)}
+                  </span>
+                  <Button
+                    size="sm"
+                    className="h-toque sm:h-8"
+                    disabled={pendente}
+                    onClick={() => {
+                      const clienteId = a.cliente_id!;
+                      executar(
+                        () => usarPremio(clienteId, a.id),
+                        () => desfazerPremio(clienteId),
+                      );
+                    }}
+                  >
+                    Usar neste atendimento
+                  </Button>
+                </div>
+              ) : cartao && fidelidade && situacao ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <GiftIcon className="size-4 shrink-0 text-primary" />
+                  Cartão fidelidade: {situacao.preenchidos} de {fidelidade.meta} selos
+                </p>
+              ) : null}
+
               {/* 1) contato e edição (contornados) */}
               <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap">
                 {a.tipo === "atendimento" ? (
                   <>
                     {cliente?.telefone ? (
-                      <MenuMensagens agendamento={a} telefone={cliente.telefone} mensagens={mensagens} className={cn(botao, "col-span-2")} />
+                      <MenuMensagens agendamento={a} telefone={cliente.telefone} mensagens={mensagens} cartao={textoCartao} className={cn(botao, "col-span-2")} />
                     ) : a.status === "agendado" ? (
                       // sem WhatsApp cadastrado: só dá para marcar o lembrete como feito
                       <BotaoLembrarCliente
