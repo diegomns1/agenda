@@ -8,8 +8,14 @@ import { gzipSync } from "node:zlib";
 
 const DIR = "/root/vaguinha/backups";
 const MANTER = 14;
-// Se a lista automática falhar, copia pelo menos estas.
-const TABELAS_MINIMAS = ["profiles", "servicos", "clientes", "agendamentos", "agendamento_eventos", "push_subscriptions", "cobrancas", "assistente_uso"];
+// Sempre copia estas (a lista automática do Supabase às vezes deixa alguma de fora, como aconteceu com sugestoes)
+// e soma qualquer tabela nova que ela encontrar.
+const TABELAS_MINIMAS = [
+  "profiles", "servicos", "clientes", "agendamentos", "agendamento_eventos", "push_subscriptions", "cobrancas",
+  "assistente_uso", "ativacao_envios", "fidelidade_movimentos", "imagens_ia", "ofertas", "sugestoes",
+  "whatsapp_codigos", "whatsapp_conexoes", "whatsapp_contatos", "whatsapp_conversa", "whatsapp_mensagens",
+  "whatsapp_propostas", "whatsapp_recebidas", "whatsapp_vinculos",
+];
 
 const env = Object.fromEntries(
   readFileSync("/root/vaguinha/config/env", "utf8")
