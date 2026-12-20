@@ -208,6 +208,7 @@ export function ListaServicos({ servicos }: { servicos: Servico[] }) {
                   {formatarDuracao(s.duracao_min)}
                   {" · "}
                   {s.valor > 0 ? formatarMoeda(s.valor) : "sem valor"}
+                  {s.retorno_dias ? ` · volta em ${s.retorno_dias} dias` : ""}
                 </p>
               </button>
 

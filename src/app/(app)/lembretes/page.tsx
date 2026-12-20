@@ -4,7 +4,8 @@ import { SoNaWeb } from "@/components/layout/SoNaWeb";
 import { redirect } from "next/navigation";
 import { obterPerfil, obterUsuario } from "@/lib/auth";
 import { temRecurso } from "@/lib/planos";
-import { contarInscricoesPush, listarLembretes } from "@/features/lembretes/queries";
+import { contarInscricoesPush, listarLembretes, listarRetornos, temServicoComRetorno } from "@/features/lembretes/queries";
+import { ListaRetornos } from "@/features/lembretes/components/ListaRetornos";
 import { ListaLembretes } from "@/features/lembretes/components/ListaLembretes";
 import { AtivarNotificacoes } from "@/features/lembretes/components/AtivarNotificacoes";
 import { BloqueioPlano } from "@/components/layout/BloqueioPlano";
@@ -34,6 +35,7 @@ export default async function PaginaLembretes({ searchParams }: PageProps<"/lemb
           "Notificação no celular 1 dia e 1 hora antes de cada atendimento",
           "Botão que abre o WhatsApp de quem vem, com a mensagem pronta",
           "Lista do que ainda falta avisar, com check de enviado",
+          "Hora da manutenção: quem passou do prazo de voltar, com a mensagem pronta",
           "Link para marcarem horário sozinhos",
         ]}
       />
@@ -42,11 +44,14 @@ export default async function PaginaLembretes({ searchParams }: PageProps<"/lemb
 
   const usuario = await obterUsuario();
   const zapProprio = podeConectarWhatsappProprio(usuario, perfil);
-  const [{ pendentes, avisados }, aparelhos, situacaoZap] = await Promise.all([
+  const [{ pendentes, avisados }, aparelhos, situacaoZap, retornos, retornoConfigurado] = await Promise.all([
     listarLembretes(),
     contarInscricoesPush(),
     zapProprio ? situacaoWhatsapp() : Promise.resolve(null),
+    listarRetornos(),
+    temServicoComRetorno(),
   ]);
+  const mensagens = mensagensDoPerfil(perfil, URL_APP);
 
   return (
     <div className="grid gap-5">
@@ -82,9 +87,11 @@ export default async function PaginaLembretes({ searchParams }: PageProps<"/lemb
       <ListaLembretes
         pendentes={pendentes}
         avisados={avisados}
-        mensagens={mensagensDoPerfil(perfil, URL_APP)}
+        mensagens={mensagens}
         destaqueId={typeof agendamento === "string" ? agendamento : null}
       />
+
+      <ListaRetornos retornos={retornos} mensagens={mensagens} configurado={retornoConfigurado} />
 
       <AtivarNotificacoes aparelhos={aparelhos} />
     </div>

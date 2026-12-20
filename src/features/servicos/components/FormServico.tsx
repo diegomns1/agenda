@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { toast } from "sonner";
 import { salvarServico } from "@/features/servicos/actions";
-import { DURACOES_SUGERIDAS } from "@/features/servicos/schema";
+import { DURACOES_SUGERIDAS, RETORNOS_SUGERIDOS } from "@/features/servicos/schema";
 import { Campo } from "@/components/formulario/Campo";
 import { BotaoEnviar } from "@/components/formulario/BotaoEnviar";
 import { Aviso } from "@/components/formulario/Aviso";
@@ -110,6 +110,33 @@ export function FormServico({ servico, aoConcluir }: Props) {
           <p className="text-sm text-destructive">{estado.erros.valor[0]}</p>
         ) : (
           <p className="text-sm text-muted-foreground">Pode deixar em branco se preferir não mostrar valor.</p>
+        )}
+      </div>
+
+      <div className="grid gap-1.5">
+        <Label htmlFor="retorno_dias">Lembrar a cliente de voltar</Label>
+        <select
+          id="retorno_dias"
+          name="retorno_dias"
+          defaultValue={v?.retorno_dias ?? String(servico?.retorno_dias ?? "")}
+          className="h-toque rounded-lg border border-input bg-background px-3 text-base sm:h-toque"
+          aria-invalid={estado.erros?.retorno_dias ? true : undefined}
+        >
+          <option value="">Não lembrar</option>
+          {[...new Set([...RETORNOS_SUGERIDOS, ...(servico?.retorno_dias ? [servico.retorno_dias] : [])])]
+            .sort((a, b) => a - b)
+            .map((d) => (
+              <option key={d} value={d}>
+                {d} dias depois do atendimento
+              </option>
+            ))}
+        </select>
+        {estado.erros?.retorno_dias?.[0] ? (
+          <p className="text-sm text-destructive">{estado.erros.retorno_dias[0]}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Passado esse prazo, se ela não tiver nada marcado, aparece em Lembretes → Hora da manutenção.
+          </p>
         )}
       </div>
 

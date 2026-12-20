@@ -61,7 +61,7 @@ export type Profile = {
   /** Endereço do atendimento (campo {endereco} das mensagens). Migração 0018. */
   endereco: string | null;
   /** Textos do WhatsApp por situação (lembrete, confirmacao...). Vazio = padrão. Migração 0018. */
-  modelos_mensagem: Partial<Record<"lembrete" | "confirmacao" | "remarcacao" | "cancelamento" | "agradecimento", string>>;
+  modelos_mensagem: Partial<Record<"lembrete" | "confirmacao" | "remarcacao" | "cancelamento" | "agradecimento" | "retorno", string>>;
   /** de onde veio (anúncio, utm, consentimento) — migração 0021 */
   origem_anuncio: OrigemAnuncio | null;
   /** eventos já enviados à Meta: { lead?: data, start_trial?: data, subscribe?: data } */
@@ -162,12 +162,28 @@ export type Servico = {
   valor: number;
   ativo: boolean;
   ordem: number;
+  /** dias até lembrar a cliente de voltar (migração 0037); null = não lembra */
+  retorno_dias?: number | null;
   created_at: string;
   updated_at: string;
 };
 
 export type ServicoInsert = Pick<Servico, "profissional_id" | "nome" | "duracao_min"> &
-  Partial<Pick<Servico, "id" | "valor" | "ativo" | "ordem">>;
+  Partial<Pick<Servico, "id" | "valor" | "ativo" | "ordem" | "retorno_dias">>;
+
+/** Cliente que já passou do prazo de voltar para um serviço (funções retornos_*, migração 0037). */
+export type RetornoPendente = {
+  agendamento_id: string;
+  cliente_id: string;
+  cliente_nome: string;
+  telefone: string | null;
+  servico_nome: string;
+  retorno_dias: number;
+  atendido_em: string;
+  vence_em: string;
+  /** o envio automático tentou e não conseguiu (fica na lista para mandar na mão) */
+  aviso_erro: string | null;
+};
 
 export type ServicoUpdate = Partial<Omit<Servico, "id" | "profissional_id" | "created_at" | "updated_at">>;
 
@@ -225,6 +241,9 @@ export type Agendamento = {
   /** aviso automático de selo do cartão fidelidade (migração 0036) */
   aviso_selo_em?: string | null;
   aviso_selo_erro?: string | null;
+  /** lembrete de manutenção já dado para este atendimento (migração 0037) */
+  aviso_retorno_em?: string | null;
+  aviso_retorno_erro?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -537,6 +556,14 @@ export type Database = {
       perfil_publico: {
         Args: { p_slug: string };
         Returns: Json;
+      };
+      retornos_pendentes: {
+        Args: Record<string, never>;
+        Returns: RetornoPendente[];
+      };
+      retornos_calcular: {
+        Args: { p_profissional: string };
+        Returns: RetornoPendente[];
       };
       fidelidade_selos: {
         Args: { p_clientes: string[] };

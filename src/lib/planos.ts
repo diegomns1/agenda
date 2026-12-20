@@ -51,6 +51,7 @@ export const PLANOS = {
       "Aviso no seu celular 1 dia e 1 hora antes de cada horário",
       "Lembrete pronto para enviar pelo WhatsApp com um toque",
       "Cartão fidelidade digital para suas clientes",
+      "Hora da manutenção: saiba quem já devia ter voltado",
     ],
     nivel: 2,
   },
@@ -64,6 +65,7 @@ export const PLANOS = {
     itens: [
       "Tudo do Profissional",
       "Lembrete automático pelo seu WhatsApp, 1 dia e 2 horas antes",
+      "Chamada automática para voltar quando passa o prazo da manutenção",
       "Assistente de IA no WhatsApp para consultar e marcar",
       "Stories prontos dos seus horários livres e serviços",
       "30 stories por mês criados com IA",

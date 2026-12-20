@@ -8,10 +8,11 @@ import { valoresDoForm, type EstadoForm } from "@/components/formulario/tipos";
 import { esquemaServico, SERVICOS_SUGERIDOS } from "./schema";
 import { obterRamo } from "@/lib/ramos";
 
-const CAMPOS = ["nome", "duracao_min", "valor"];
+const CAMPOS = ["nome", "duracao_min", "valor", "retorno_dias"];
 
 function revalidar() {
   revalidatePath("/servicos");
+  revalidatePath("/lembretes");
   revalidatePath("/");
 }
 
@@ -28,7 +29,7 @@ export async function salvarServico(_: EstadoForm, formData: FormData): Promise<
 
   const { usuario, supabase } = await sessao();
   const id = formData.get("id");
-  const dados = { nome: r.data.nome, duracao_min: r.data.duracao_min, valor: r.data.valor };
+  const dados = { nome: r.data.nome, duracao_min: r.data.duracao_min, valor: r.data.valor, retorno_dias: r.data.retorno_dias };
 
   if (typeof id === "string" && id) {
     const { error } = await supabase.from("servicos").update(dados).eq("id", id);

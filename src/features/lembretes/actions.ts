@@ -108,3 +108,22 @@ export async function enviarPushTeste(): Promise<EstadoForm> {
   if (r.enviados === 0) return { erro: "Não foi possível entregar. Tente desativar e ativar de novo." };
   return { ok: true, mensagem: `Enviada para ${r.enviados} aparelho${r.enviados === 1 ? "" : "s"}.` };
 }
+
+/**
+ * "Hora da manutenção": marca que a cliente já foi chamada para voltar (ou que a profissional dispensou).
+ * Desfazer (avisado = false) devolve a cliente para a lista.
+ */
+export async function marcarRetornoAvisado(agendamentoId: string, avisado: boolean, dispensado = false): Promise<EstadoForm> {
+  const { supabase } = await sessao();
+  const { error } = await supabase
+    .from("agendamentos")
+    .update(
+      avisado
+        ? { aviso_retorno_em: new Date().toISOString(), aviso_retorno_erro: dispensado ? "dispensado" : null }
+        : { aviso_retorno_em: null, aviso_retorno_erro: null },
+    )
+    .eq("id", agendamentoId);
+  if (error) return { erro: `Não foi possível salvar: ${error.message}` };
+  revalidar();
+  return { ok: true };
+}

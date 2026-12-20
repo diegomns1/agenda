@@ -3,6 +3,9 @@ import { interpretarMoeda } from "@/lib/moeda";
 
 export const DURACOES_SUGERIDAS = [15, 20, 30, 40, 45, 60, 75, 90, 120, 150, 180] as const;
 
+/** Prazos para lembrar a cliente de voltar (manutenção). 0 = não lembrar. */
+export const RETORNOS_SUGERIDOS = [7, 10, 14, 15, 20, 21, 25, 28, 30, 35, 40, 45, 60, 90, 120, 180] as const;
+
 export const esquemaServico = z.object({
   nome: z.string().trim().min(1, "Informe o nome do serviço").max(80, "Máximo de 80 caracteres"),
   duracao_min: z.coerce
@@ -22,6 +25,12 @@ export const esquemaServico = z.object({
       }
       return n;
     }),
+  // vazio ou 0 = não lembrar
+  retorno_dias: z
+    .union([z.literal(""), z.coerce.number().int().min(0).max(365)])
+    .optional()
+    .transform((v) => (v === "" || v === undefined || v === 0 ? null : v))
+    .refine((v) => v === null || v >= 3, "Use pelo menos 3 dias"),
 });
 
 export type DadosServico = z.infer<typeof esquemaServico>;

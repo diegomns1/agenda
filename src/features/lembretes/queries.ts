@@ -1,6 +1,6 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Agendamento } from "@/types/database";
+import type { Agendamento, RetornoPendente } from "@/types/database";
 
 export const JANELA_PENDENTES_HORAS = 48;
 
@@ -59,4 +59,19 @@ export async function contarInscricoesPush(): Promise<number> {
   const supabase = await criarClienteServidor();
   const { count } = await supabase.from("push_subscriptions").select("id", { count: "exact", head: true });
   return count ?? 0;
+}
+
+/** Clientes que já passaram do prazo de volta de algum serviço e não têm nada marcado (migração 0037). */
+export async function listarRetornos(): Promise<RetornoPendente[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("retornos_pendentes");
+  if (error) return [];
+  return data ?? [];
+}
+
+/** Se algum serviço já tem prazo de volta configurado (para mostrar a dica de onde configurar). */
+export async function temServicoComRetorno(): Promise<boolean> {
+  const supabase = await criarClienteServidor();
+  const { count } = await supabase.from("servicos").select("id", { count: "exact", head: true }).not("retorno_dias", "is", null);
+  return (count ?? 0) > 0;
 }

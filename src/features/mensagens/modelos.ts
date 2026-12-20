@@ -18,7 +18,7 @@ export function descreverDia(dia: string): string {
  * Arquivo sem "server-only": a tela de edição usa as mesmas funções para a prévia.
  */
 
-export const TIPOS_MENSAGEM = ["lembrete", "confirmacao", "remarcacao", "cancelamento", "agradecimento"] as const;
+export const TIPOS_MENSAGEM = ["lembrete", "confirmacao", "remarcacao", "cancelamento", "agradecimento", "retorno"] as const;
 export type TipoMensagem = (typeof TIPOS_MENSAGEM)[number];
 export type ModelosMensagem = Partial<Record<TipoMensagem, string>>;
 
@@ -30,6 +30,11 @@ export const SITUACOES: Record<TipoMensagem, { rotulo: string; emoji: string; qu
   remarcacao: { rotulo: "Remarcação", emoji: "🔄", quando: "Quando o horário muda (já vai com o horário novo)." },
   cancelamento: { rotulo: "Cancelamento", emoji: "❌", quando: "Quando o horário é cancelado." },
   agradecimento: { rotulo: "Agradecimento", emoji: "💖", quando: "Depois do atendimento, para agradecer e chamar de volta." },
+  retorno: {
+    rotulo: "Hora da manutenção",
+    emoji: "🔁",
+    quando: "Quando passa o prazo de volta do serviço e a pessoa não marcou de novo. {data} é o dia da última vez.",
+  },
 };
 
 /** Campos que a profissional pode usar. `exemplo` aparece na prévia quando não há atendimento de verdade. */
@@ -67,6 +72,8 @@ export function modeloPadrao(tipo: TipoMensagem, _tratamento: Profile["tratament
       return "Oi, {nome}. Seu horário de {servico} marcado para {dia} às {hora} foi cancelado.\n\nQuando quiser marcar de novo, é só escolher um horário aqui: {link}";
     case "agradecimento":
       return "Agradeço a visita, {nome}! 💖\n\nFoi um prazer te atender. Quando quiser voltar, é só marcar por aqui: {link}";
+    case "retorno":
+      return "Oi, {nome}! Tudo bem? ✨\n\nJá faz um tempinho desde o seu {servico} ({data}). Hora da manutenção? 💖\n\nMe fala o melhor dia e horário pra você 😊\n📅 Ou escolha aqui: {link}";
   }
 }
 
@@ -163,4 +170,13 @@ export function preencher(modelo: string, valores: Record<string, string>): stri
 
 export function montarMensagemDoAtendimento(modelo: string, a: DadosAtendimento, ctx: ContextoMensagem) {
   return preencher(modelo, valoresDoAtendimento(a, ctx));
+}
+
+/** Mensagem "Hora da manutenção" para quem passou do prazo de volta ({data} = dia da última vez). */
+export function montarMensagemDeRetorno(
+  modelo: string,
+  r: { cliente_nome: string; servico_nome: string; atendido_em: string },
+  ctx: ContextoMensagem,
+) {
+  return preencher(modelo, valoresDoAtendimento({ inicio: r.atendido_em, fim: r.atendido_em, cliente_nome: r.cliente_nome, servico_nome: r.servico_nome, valor: null }, ctx));
 }

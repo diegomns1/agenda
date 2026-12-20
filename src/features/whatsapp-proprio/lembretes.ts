@@ -6,7 +6,7 @@ import { temRecurso } from "@/lib/planos";
 import type { criarClienteAdmin } from "@/lib/supabase/admin";
 import { normalizarTelefone, variacoesCelular } from "@/lib/telefone";
 import type { Agendamento, AgendamentoUpdate } from "@/types/database";
-import { contextoDoPerfil, preencher, valoresDoAtendimento } from "@/features/mensagens/modelos";
+import { contextoDoPerfil, modeloDe, montarMensagemDeRetorno, preencher, valoresDoAtendimento, type ContextoMensagem } from "@/features/mensagens/modelos";
 import { linkDoCartao, mensagemDoCartao } from "@/features/fidelidade/regras";
 import { configurarAvisos, enviarTextoProprio, estadoInstancia, evolutionConfigurada, VERSAO_AVISOS } from "./evolution";
 import { MENSAGEM_LEMBRETE_2H, MENSAGEM_LEMBRETE_DIA, URL_AVISOS_EVOLUTION } from "./opcoes";
@@ -24,6 +24,9 @@ import { MENSAGEM_LEMBRETE_2H, MENSAGEM_LEMBRETE_DIA, URL_AVISOS_EVOLUTION } fro
  *
  * Cartão fidelidade (20/12/2026): com o cartão ligado, depois do atendimento (30 min a 12 h depois do fim) sai também
  * "Você ganhou mais um selo", com o link do cartão. Só quando não há lembrete para mandar na rodada.
+ *
+ * Hora da manutenção (20/12/2026): quem passou do prazo de volta do serviço e não marcou de novo recebe a mensagem
+ * "retorno" (editável em Mensagens). Só entre 9h e 19h e só quando a rodada não teve lembrete nem selo.
  */
 
 type Admin = ReturnType<typeof criarClienteAdmin>;
@@ -36,6 +39,9 @@ const ESPERA_DEPOIS_DE_MARCAR_MIN = 60;
 /** Aviso de selo: sai entre 30 min e 12 h depois do fim do atendimento. */
 const SELO_DEPOIS_MIN = 30;
 const SELO_ATE_MIN = 12 * 60;
+/** Hora da manutenção: só em horário comercial (é convite, não aviso urgente). */
+const RETORNO_HORA_INICIO = 9;
+const RETORNO_HORA_FIM = 19;
 
 type Tipo = "dia" | "2h";
 /** Janela de cada lembrete: sai quando o atendimento está entre `de` e `ate` minutos à frente. */
@@ -81,7 +87,7 @@ export async function rodarLembretesAutomaticos(admin: Admin, agora = new Date()
   const ids = conexoes.map((c) => c.profissional_id);
   const { data: perfis } = await admin
     .from("profiles")
-    .select("id, plano, status, ativa_ate, nome, nome_negocio, endereco, slug, agendamento_online, fidelidade_ativa, fidelidade_meta, fidelidade_premio, fidelidade_desde")
+    .select("id, plano, status, ativa_ate, nome, nome_negocio, endereco, slug, agendamento_online, fidelidade_ativa, fidelidade_meta, fidelidade_premio, fidelidade_desde, modelos_mensagem, modelo_lembrete, tratamento")
     .in("id", ids);
   const perfilDe = new Map((perfis ?? []).map((p) => [p.id, p]));
 
@@ -100,12 +106,13 @@ export async function rodarLembretesAutomaticos(admin: Admin, agora = new Date()
 
       // limite do dia (os dois tipos juntos)
       const inicioHoje = inicioDoDiaSP(agora);
-      const [{ count: dia }, { count: duas }, { count: selos }] = await Promise.all([
+      const [{ count: dia }, { count: duas }, { count: selos }, { count: retornos }] = await Promise.all([
         admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("lembrete_auto_erro", null).gte("lembrete_auto_em", inicioHoje),
         admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("lembrete_2h_erro", null).gte("lembrete_2h_em", inicioHoje),
         admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("aviso_selo_erro", null).gte("aviso_selo_em", inicioHoje),
+        admin.from("agendamentos").select("id", { count: "exact", head: true }).eq("profissional_id", c.profissional_id).is("aviso_retorno_erro", null).gte("aviso_retorno_em", inicioHoje),
       ]);
-      if ((dia ?? 0) + (duas ?? 0) + (selos ?? 0) >= MAXIMO_POR_DIA) return;
+      if ((dia ?? 0) + (duas ?? 0) + (selos ?? 0) + (retornos ?? 0) >= MAXIMO_POR_DIA) return;
 
       // conexões criadas antes de avisar respostas: passam a avisar
       if (c.avisos_versao < VERSAO_AVISOS && (await configurarAvisos(c.instancia, URL_AVISOS_EVOLUTION))) {
@@ -190,7 +197,13 @@ export async function rodarLembretesAutomaticos(admin: Admin, agora = new Date()
         const r = await avisarSelo(admin, c, perfil, proprios, agora);
         if (r === "enviado") enviados++;
         else if (r) falhas.push(r);
+        if (r) return; // já usou a rodada
       }
+
+      // 4) nada mais nesta rodada: hora da manutenção
+      const r = await avisarRetorno(admin, c, perfil, proprios, contexto, agora);
+      if (r === "enviado") enviados++;
+      else if (r) falhas.push(r);
     }),
   );
 
@@ -279,4 +292,56 @@ async function avisarSelo(
   }
   await admin.from("agendamentos").update({ aviso_selo_erro: r.erro ?? "falhou" }).eq("id", a.id);
   return r.erro ?? "falhou";
+}
+
+/**
+ * Uma mensagem "Hora da manutenção" por rodada, para quem passou do prazo de volta e não marcou de novo.
+ * Quem não pode receber (sem telefone, pediu para parar, número da própria profissional) fica na lista de
+ * Lembretes para ela decidir. Devolve "enviado", o erro do envio, ou null (nada para mandar).
+ */
+async function avisarRetorno(
+  admin: Admin,
+  c: { profissional_id: string; instancia: string },
+  perfil: Parameters<typeof modeloDe>[0],
+  proprios: Set<string>,
+  contexto: ContextoMensagem,
+  agora: Date,
+): Promise<string | null> {
+  const hora = Number(formatInTimeZone(agora, FUSO, "H"));
+  if (hora < RETORNO_HORA_INICIO || hora >= RETORNO_HORA_FIM) return null;
+
+  const { data: lista } = await admin.rpc("retornos_calcular", { p_profissional: c.profissional_id });
+  const candidatos = (lista ?? []).filter((r) => !r.aviso_erro).slice(0, 10);
+  if (!candidatos.length) return null;
+
+  const { data: clientes } = await admin
+    .from("clientes")
+    .select("id, sem_lembrete_auto")
+    .in("id", candidatos.map((r) => r.cliente_id));
+  const pediuParar = new Set((clientes ?? []).filter((x) => x.sem_lembrete_auto).map((x) => x.id));
+
+  for (const r of candidatos) {
+    const telefone = normalizarTelefone(r.telefone);
+    if (pediuParar.has(r.cliente_id) || !telefone || !/^55\d{10,11}$/.test(telefone) || proprios.has(telefone)) continue;
+
+    // reserva (duas rodadas cruzadas: só uma manda)
+    const { data: reservado } = await admin
+      .from("agendamentos")
+      .update({ aviso_retorno_em: agora.toISOString(), aviso_retorno_erro: null })
+      .eq("id", r.agendamento_id)
+      .is("aviso_retorno_em", null)
+      .select("id")
+      .maybeSingle();
+    if (!reservado) continue;
+
+    const texto = montarMensagemDeRetorno(modeloDe(perfil, "retorno"), r, contexto);
+    const envio = await enviarTextoProprio(c.instancia, telefone, texto, espera(2000, 5000));
+    if (envio.ok) {
+      await admin.from("agendamentos").update({ aviso_retorno_em: new Date().toISOString() }).eq("id", r.agendamento_id);
+      return "enviado";
+    }
+    await admin.from("agendamentos").update({ aviso_retorno_erro: envio.erro ?? "falhou" }).eq("id", r.agendamento_id);
+    return envio.erro ?? "falhou";
+  }
+  return null;
 }
