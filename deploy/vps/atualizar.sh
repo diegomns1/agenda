@@ -32,7 +32,7 @@ fi
 pm2 save >/dev/null
 
 # mantém os scripts da VPS iguais aos do repositório (backup diário e este próprio publicador)
-cp "$NOVA/deploy/vps/backup-banco.mjs" "$BASE/backup-banco.mjs"
+cp "$NOVA/deploy/vps/backup-banco.mjs" "$NOVA/deploy/vps/vigia.mjs" "$NOVA/deploy/vps/instalar-tarefas.sh" "$BASE/"
 cp "$NOVA/deploy/vps/atualizar.sh" "$BASE/atualizar.sh.novo" && mv "$BASE/atualizar.sh.novo" "$BASE/atualizar.sh"
 
 # confere se respondeu
