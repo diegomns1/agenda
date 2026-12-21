@@ -40,6 +40,8 @@ async function tabela(nome) {
   const linhas = [];
   for (let de = 0; ; de += 1000) {
     const r = await fetch(`${URL_BASE}/rest/v1/${nome}?select=*`, { headers: { ...cab, Range: `${de}-${de + 999}`, "Range-Unit": "items" } });
+    // tabela da lista fixa que ainda não existe no banco: não é erro do backup, só fica anotada
+    if (r.status === 404) return null;
     if (!r.ok && r.status !== 206) throw new Error(`${nome}: HTTP ${r.status}`);
     const parte = await r.json();
     linhas.push(...parte);
@@ -63,6 +65,7 @@ async function contas() {
 const inicio = Date.now();
 const dados = { gerado_em: new Date().toISOString(), tabelas: {}, contas: [] };
 const erros = [];
+const ausentes = [];
 let TABELAS = TABELAS_MINIMAS;
 try {
   TABELAS = await listarTabelas();
@@ -71,7 +74,9 @@ try {
 }
 for (const t of TABELAS) {
   try {
-    dados.tabelas[t] = await tabela(t);
+    const linhas = await tabela(t);
+    if (linhas) dados.tabelas[t] = linhas;
+    else ausentes.push(t);
   } catch (e) {
     erros.push(String(e.message));
   }
@@ -92,5 +97,5 @@ const antigos = readdirSync(DIR).filter((f) => f.endsWith(".json.gz")).sort().re
 for (const f of antigos) unlinkSync(`${DIR}/${f}`);
 
 const resumo = Object.entries(dados.tabelas).map(([t, l]) => `${t}=${l.length}`).join(" ");
-console.log(`${new Date().toISOString()} backup ${arquivo} contas=${dados.contas.length} ${resumo} (${Date.now() - inicio} ms)${erros.length ? ` ERROS: ${erros.join("; ")}` : ""}`);
+console.log(`${new Date().toISOString()} backup ${arquivo} contas=${dados.contas.length} ${resumo} (${Date.now() - inicio} ms)${ausentes.length ? ` (não existem no banco: ${ausentes.join(", ")})` : ""}${erros.length ? ` ERROS: ${erros.join("; ")}` : ""}`);
 if (erros.length) process.exitCode = 1;

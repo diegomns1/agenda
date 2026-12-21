@@ -18,9 +18,9 @@ echo "Tarefas instaladas:"
 crontab -l | grep vaguinha
 echo
 echo "Testando o backup agora..."
-node /root/vaguinha/backup-banco.mjs
+node /root/vaguinha/backup-banco.mjs || echo "(o backup avisou um problema; veja a linha acima)"
 echo
 echo "Testando o vigia agora (vai chegar um e-mail de teste)..."
-node /root/vaguinha/vigia.mjs --teste
+node /root/vaguinha/vigia.mjs --teste || echo "(o teste do vigia falhou; veja a linha acima)"
 echo
 echo "Pronto. Pode avisar o Claude."
