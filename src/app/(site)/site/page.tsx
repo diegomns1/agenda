@@ -99,11 +99,11 @@ export default function PaginaSite() {
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:py-16">
           <div className="grid gap-6">
             <a
-              href="#lembrete-automatico"
-              className="surgir inline-flex w-fit items-center gap-2 rounded-full border border-whatsapp/30 bg-background/70 py-1 pr-3 pl-1 text-sm font-semibold text-foreground backdrop-blur hover:bg-background"
+              href="#link"
+              className="surgir inline-flex w-fit items-center gap-2 rounded-full border border-vinho/20 bg-background/70 py-1 pr-3 pl-1 text-sm font-semibold text-foreground backdrop-blur hover:bg-background"
             >
-              <span className="rounded-full bg-whatsapp px-2 py-0.5 text-mini font-bold text-white">Novidade</span>
-              Lembrete automático pelo seu WhatsApp
+              <span className="rounded-full bg-vinho px-2 py-0.5 text-mini font-bold text-white">Novidade</span>
+              14 dias grátis, já com o seu link de agendamento
               <ArrowRightIcon className="size-3.5" />
             </a>
             <h1 className="surgir text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl md:text-[3.5rem]">
@@ -165,6 +165,40 @@ export default function PaginaSite() {
         </div>
       </section>
 
+      {/* ----------------------------------------------------- Link público */}
+      <section id="link" className={cn("gradiente-marca flex scroll-mt-16 items-center text-white", TELA)}>
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2">
+          <div>
+            <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold text-white">
+              <CheckIcon className="size-4 text-rosa" />
+              Incluído no teste grátis
+            </p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Seu link de agendamento</h2>
+            <p className="mt-2 text-xl font-bold text-rosa">vaguinha.app/p/seu-nome</p>
+            <p className="mt-4 max-w-lg text-white/85">
+              O cliente abre o link, escolhe o serviço, vê só os horários livres e pede com nome e WhatsApp. Você confirma com um toque ou deixa
+              confirmar sozinho.
+            </p>
+            <ul className="mt-6 grid gap-2.5 text-sm text-white/90">
+              {[
+                "Página com a sua logo e as suas cores",
+                "Nunca mostra o nome de outros clientes",
+                "Antecedência mínima e limite de pedidos por pessoa",
+                "Cabe na bio do Instagram e no status do WhatsApp",
+              ].map((t) => (
+                <li key={t} className="flex items-start gap-2">
+                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-rosa" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="mx-auto w-full max-w-sm">
+            <MockLinkPublico />
+          </div>
+        </div>
+      </section>
+
       {/* ------------------------------------- Lembrete automático (Premium) */}
       <section id="lembrete-automatico" className={cn("flex scroll-mt-16 items-center", TELA)}>
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2">
@@ -197,36 +231,6 @@ export default function PaginaSite() {
           </div>
           <div className="mx-auto w-full max-w-sm">
             <MockLembreteCliente />
-          </div>
-        </div>
-      </section>
-
-      {/* ----------------------------------------------------- Link público */}
-      <section id="link" className={cn("gradiente-marca flex scroll-mt-16 items-center text-white", TELA)}>
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Seu link de agendamento</h2>
-            <p className="mt-2 text-xl font-bold text-rosa">vaguinha.app/p/seu-nome</p>
-            <p className="mt-4 max-w-lg text-white/85">
-              O cliente abre o link, escolhe o serviço, vê só os horários livres e pede com nome e WhatsApp. Você confirma com um toque ou deixa
-              confirmar sozinho.
-            </p>
-            <ul className="mt-6 grid gap-2.5 text-sm text-white/90">
-              {[
-                "Página com a sua logo e as suas cores",
-                "Nunca mostra o nome de outros clientes",
-                "Antecedência mínima e limite de pedidos por pessoa",
-                "Cabe na bio do Instagram e no status do WhatsApp",
-              ].map((t) => (
-                <li key={t} className="flex items-start gap-2">
-                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-rosa" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="mx-auto w-full max-w-sm">
-            <MockLinkPublico />
           </div>
         </div>
       </section>
