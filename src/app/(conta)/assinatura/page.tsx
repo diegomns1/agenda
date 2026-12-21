@@ -55,7 +55,7 @@ export default async function PaginaAssinatura() {
     situacao === "vencida"
       ? `${emTeste ? "Seu teste grátis terminou" : "Seu acesso terminou"} em ${formatarDataISO(perfil.ativa_ate!)}. Nada foi apagado: clientes, serviços e horários continuam guardados.`
       : emTeste
-        ? `Teste grátis${perfil.ativa_ate ? ` até ${formatarDataISO(perfil.ativa_ate)}` : ""}, com os recursos do Essencial: agenda, clientes e serviços.`
+        ? `Teste grátis${perfil.ativa_ate ? ` até ${formatarDataISO(perfil.ativa_ate)}` : ""}, com os recursos do Profissional: link de agendamento, lembretes e cartão fidelidade.`
         : perfil.ativa_ate
           ? `Acesso liberado até ${formatarDataISO(perfil.ativa_ate)}.`
           : "Acesso liberado.";
@@ -90,7 +90,7 @@ export default async function PaginaAssinatura() {
                 ? `Seu teste grátis terminou em ${formatarDataISO(perfil.ativa_ate!)}. Escolha um plano abaixo para continuar usando a agenda. Nada foi apagado.`
                 : `Seu acesso venceu em ${formatarDataISO(perfil.ativa_ate!)}. Pague a mensalidade para voltar a usar a agenda.`
               : emTeste
-                ? `Teste grátis${perfil.ativa_ate ? ` até ${formatarDataISO(perfil.ativa_ate)}` : ""}, com os recursos do Essencial: agenda, clientes e serviços. Assine para continuar depois e liberar o link de agendamento, os lembretes e os stories.`
+                ? `Teste grátis${perfil.ativa_ate ? ` até ${formatarDataISO(perfil.ativa_ate)}` : ""}, com os recursos do Profissional: link de agendamento, lembretes e cartão fidelidade. Assine para continuar depois do teste.`
                 : perfil.ativa_ate
                   ? `Acesso liberado até ${formatarDataISO(perfil.ativa_ate)}${perfil.ativa_ate >= hoje ? "" : " (vencido)"}.`
                   : "Sem data de término definida."}

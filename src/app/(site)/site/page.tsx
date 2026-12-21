@@ -317,7 +317,7 @@ export default function PaginaSite() {
               Planos a partir de {formatarPreco(PLANOS.essencial.preco).replace("/mês", "")} por mês
             </h2>
             <p className="mt-3 text-muted-foreground">
-              O teste grátis tem a agenda, os clientes e os serviços. Depois, você escolhe o plano no painel e paga por Pix ou cartão de crédito,
+              O teste grátis já tem o link para as clientes marcarem sozinhas, os lembretes e o cartão fidelidade. Depois, você escolhe o plano no painel e paga por Pix ou cartão de crédito,
               sem fidelidade.
             </p>
           </div>

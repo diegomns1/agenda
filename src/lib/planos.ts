@@ -16,11 +16,13 @@ export const PLANOS = {
     curto: "Teste",
     preco: 0,
     precoAnterior: null,
-    descricao: "5 dias grátis com os recursos do Essencial.",
+    descricao: "5 dias grátis com os recursos do Profissional: link de agendamento, lembretes e cartão fidelidade.",
     para: "",
     itens: [],
-    // mesmo nível do Essencial: agenda, clientes e serviços (sem lembretes, link e stories)
-    nivel: 1,
+    // mesmo nível do Profissional desde 21/12/2026 (antes era o do Essencial): o link e os avisos no celular são o que
+    // faz a profissional voltar (93% paravam no 1º dia sem eles). Premium (IA, WhatsApp automático, stories) fica de fora.
+    // Igual no banco: plano_tem_agendamento_online e plano_tem_fidelidade (migração 0038).
+    nivel: 2,
   },
   essencial: {
     nome: "Essencial",
