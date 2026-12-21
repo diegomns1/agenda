@@ -14,7 +14,8 @@ import { primeiroNome } from "@/lib/texto";
 import { temRecurso } from "@/lib/planos";
 import { listarAgendamentosDias, listarProximosAtendimentos, listarSolicitacoesPendentes } from "@/features/agenda/queries";
 import { SolicitacoesPendentes } from "@/features/agenda/components/SolicitacoesPendentes";
-import { contarLembretesPendentes } from "@/features/lembretes/queries";
+import { contarInscricoesPush, contarLembretesPendentes } from "@/features/lembretes/queries";
+import { URL_APP } from "@/lib/constantes";
 import { Button } from "@/components/ui/button";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -29,15 +30,16 @@ export default async function PaginaHoje() {
   const hoje = hojeISO();
   const podeLembretes = temRecurso(perfil?.plano, "lembretes");
   const podeRelatorios = temRecurso(perfil?.plano, "relatorios");
+  const podeLink = temRecurso(perfil?.plano, "agendamento_online");
   const supabase = await criarClienteServidor();
-  const contar = async (tabela: "servicos" | "clientes" | "agendamentos") => {
+  const contar = async (tabela: "servicos" | "online") => {
     const r =
-      tabela === "agendamentos"
-        ? await supabase.from("agendamentos").select("id", { count: "exact", head: true }).eq("tipo", "atendimento")
+      tabela === "online"
+        ? await supabase.from("agendamentos").select("id", { count: "exact", head: true }).eq("origem", "online")
         : await supabase.from(tabela).select("id", { count: "exact", head: true });
     return r.count ?? 0;
   };
-  const [deHoje, proximos, lembretes, solicitacoes, vagas, resumo, nServicos, nClientes, nAtendimentos] = await Promise.all([
+  const [deHoje, proximos, lembretes, solicitacoes, vagas, resumo, nServicos, nPeloLink, nAparelhos] = await Promise.all([
     listarAgendamentosDias(hoje),
     listarProximosAtendimentos(5),
     podeLembretes ? contarLembretesPendentes() : Promise.resolve(0),
@@ -45,8 +47,8 @@ export default async function PaginaHoje() {
     podeRelatorios ? listarVagas() : Promise.resolve([]),
     podeRelatorios ? resumoDoMes().catch(() => null) : Promise.resolve(null),
     contar("servicos"),
-    contar("clientes"),
-    contar("agendamentos"),
+    podeLink ? contar("online") : Promise.resolve(0),
+    contarInscricoesPush(),
   ]);
 
   const termos = termosDoRamo(perfil?.ramo);
@@ -54,26 +56,33 @@ export default async function PaginaHoje() {
   const atendimentosHoje = deHoje.filter((a) => a.tipo === "atendimento" && a.status !== "cancelado");
   const faturamentoHoje = atendimentosHoje.filter((a) => a.status !== "faltou").reduce((s, a) => s + (a.valor ?? 0), 0);
   const estadoPassos = lerEstadoPassos((await cookies()).get(COOKIE_PASSOS)?.value);
+  // Primeiros passos (21/12/2026): o objetivo é a primeira marcação pelo link, com o celular avisando.
+  // Antes eram dados, serviços, clientes e primeiro horário: 93% configuravam tudo e não voltavam no dia seguinte.
+  const linkAtivo = podeLink && Boolean(perfil?.agendamento_online && perfil?.slug);
   const passos: Passo[] = [
-    {
-      id: "dados",
-      feito: Boolean(perfil?.nome_negocio && perfil?.telefone),
-      titulo: "Seus dados",
-      texto: "Nome do negócio, WhatsApp e endereço.",
-      href: "/perfil/dados",
-      botao: "Preencher",
-    },
     { id: "servicos", feito: nServicos > 0, titulo: "Seus serviços", texto: "Cada serviço com o tempo que leva e o valor.", href: "/servicos", botao: "Cadastrar" },
+    ...(podeLink
+      ? [
+          {
+            id: "link",
+            feito: nPeloLink > 0 || estadoPassos.feitos.includes("link"),
+            titulo: "Divulgue seu link",
+            texto: "Cole na bio do Instagram e no status do WhatsApp. Suas clientes marcam sozinhas.",
+            href: "/perfil/link",
+            botao: "Ver link",
+            acao: linkAtivo ? { tipo: "link" as const, url: `${URL_APP}/p/${perfil!.slug}` } : undefined,
+          },
+        ]
+      : []),
     {
-      id: "clientes",
-      feito: nClientes > 0,
-      titulo: "Seus clientes",
-      texto: "Cadastre os clientes que você mais atende (nome e WhatsApp).",
-      href: "/clientes",
-      botao: "Cadastrar",
-      extra: { href: "/agenda/importar", rotulo: "Usa o Google Agenda? Importar tudo de uma vez" },
+      id: "avisos",
+      feito: nAparelhos > 0,
+      titulo: "Ligue os avisos no celular",
+      texto: podeLink ? "Seu celular avisa quando uma cliente marcar e 1 dia antes de cada horário." : "Seu celular avisa 1 dia antes de cada horário.",
+      href: "/lembretes",
+      botao: "Ligar",
+      acao: { tipo: "avisos" },
     },
-    { id: "horario", feito: nAtendimentos > 0, titulo: "Primeiro horário", texto: "Marque um atendimento na agenda.", href: "/agenda?novo=atendimento", botao: "Marcar" },
   ];
   const comecando = !estadoPassos.oculto && passos.some((p) => !p.feito && !estadoPassos.pulados.includes(p.id));
   // o "Complete seu perfil" (logo) só aparece depois dos primeiros passos, para não competir com eles

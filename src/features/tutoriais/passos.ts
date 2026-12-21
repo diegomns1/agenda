@@ -1,4 +1,4 @@
-/* Estado do "Deixe sua agenda pronta" (passos pulados e lista escondida), guardado no cookie do aparelho. */
+/* Estado do "Comece a receber clientes" (passos feitos/pulados e lista escondida), guardado no cookie do aparelho. */
 
 export const COOKIE_PASSOS = "vg_passos";
 
@@ -11,16 +11,20 @@ export type Passo = {
   botao: string;
   /** atalho opcional ao lado (ex.: importar do Google) */
   extra?: { href: string; rotulo: string };
+  /** passo resolvido ali mesmo, sem trocar de tela: copiar o link ou ligar os avisos */
+  acao?: { tipo: "link"; url: string } | { tipo: "avisos" };
 };
 
-export type EstadoPassos = { pulados: string[]; oculto: boolean };
+/** feitos: passos que só o aparelho sabe que foram feitos (ex.: copiou o link) */
+export type EstadoPassos = { pulados: string[]; feitos: string[]; oculto: boolean };
 
 /** Lê o cookie (no servidor, para a lista nem aparecer se estiver escondida). */
 export function lerEstadoPassos(valor: string | undefined): EstadoPassos {
   try {
     const e = JSON.parse(decodeURIComponent(valor ?? "")) as Partial<EstadoPassos>;
-    return { pulados: Array.isArray(e.pulados) ? e.pulados.filter((x) => typeof x === "string") : [], oculto: e.oculto === true };
+    const lista = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+    return { pulados: lista(e.pulados), feitos: lista(e.feitos), oculto: e.oculto === true };
   } catch {
-    return { pulados: [], oculto: false };
+    return { pulados: [], feitos: [], oculto: false };
   }
 }

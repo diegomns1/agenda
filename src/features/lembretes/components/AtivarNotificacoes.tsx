@@ -3,25 +3,12 @@
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { BellIcon, BellOffIcon, BellRingIcon, Loader2Icon, SmartphoneIcon } from "lucide-react";
-import { enviarPushTeste, manterSoEsteAparelho, removerInscricaoPush, salvarInscricaoPush } from "@/features/lembretes/actions";
+import { enviarPushTeste, manterSoEsteAparelho, removerInscricaoPush } from "@/features/lembretes/actions";
+import { ativarPushNesteAparelho, ehIosSemApp } from "@/features/lembretes/push-cliente";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Estado = "carregando" | "sem_suporte" | "bloqueado" | "inativo" | "ativo";
-
-function base64ParaUint8Array(base64: string) {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const b64 = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(b64);
-  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
-}
-
-function ehIosSemApp() {
-  if (typeof navigator === "undefined") return false;
-  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const instalado = window.matchMedia?.("(display-mode: standalone)").matches || ("standalone" in navigator && (navigator as { standalone?: boolean }).standalone === true);
-  return ios && !instalado;
-}
 
 export function AtivarNotificacoes({ aparelhos }: { aparelhos: number }) {
   const [estado, setEstado] = useState<Estado>("carregando");
@@ -57,21 +44,14 @@ export function AtivarNotificacoes({ aparelhos }: { aparelhos: number }) {
   function ativar() {
     iniciar(async () => {
       try {
-        const permissao = await Notification.requestPermission();
-        if (permissao !== "granted") {
-          setEstado(permissao === "denied" ? "bloqueado" : "inativo");
-          toast.error("Permissão não concedida.");
-          return;
-        }
-        const reg = await navigator.serviceWorker.ready;
-        const sub =
-          (await reg.pushManager.getSubscription()) ??
-          (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ParaUint8Array(chavePublica!) }));
-        const r = await salvarInscricaoPush(sub.toJSON());
+        const r = await ativarPushNesteAparelho();
         if (r.ok) {
           setEstado("ativo");
           toast.success(r.mensagem);
-        } else toast.error(r.erro ?? "Não foi possível ativar.");
+        } else {
+          if (r.bloqueado) setEstado("bloqueado");
+          toast.error(r.erro);
+        }
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Não foi possível ativar as notificações.");
       }
