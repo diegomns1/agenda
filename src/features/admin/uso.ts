@@ -36,7 +36,7 @@ const DIA = 86_400_000;
 /** Quem já usa de verdade (3 horários ou mais, ou recebeu pelo link) vira "Parou" depois deste tempo sem nada novo. */
 export const DIAS_PAROU_USANDO = 3;
 /**
- * Quem ainda estava configurando vira "Parou" mais cedo (17/11/2026): o teste dura só 5 dias, e quem cadastrou um
+ * Quem ainda estava configurando vira "Parou" mais cedo (17/11/2026): o teste durava só 5 dias (14 desde 21/12/2026), e quem cadastrou um
  * serviço e sumiu ficava 3 dias aparecendo como "Configurando". Com 2 dias dá tempo de chamar antes do teste acabar.
  */
 export const DIAS_PAROU_CONFIGURANDO = 2;

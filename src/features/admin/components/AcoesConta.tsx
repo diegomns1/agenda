@@ -137,7 +137,7 @@ export function AcoesConta({ conta }: { conta: Profile }) {
           </BotaoEnviar>
         </form>
         <p className="text-xs text-muted-foreground">
-          &quot;Ativa até&quot; em branco = sem data de término. Contas no plano Teste ganham 5 dias automaticamente quando são
+          &quot;Ativa até&quot; em branco = sem data de término. Contas no plano Teste ganham 14 dias automaticamente quando são
           liberadas (sozinhas, na primeira entrada, ou quando você aprova).
         </p>
       </section>

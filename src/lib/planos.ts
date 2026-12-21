@@ -16,7 +16,7 @@ export const PLANOS = {
     curto: "Teste",
     preco: 0,
     precoAnterior: null,
-    descricao: "5 dias grátis com os recursos do Profissional: link de agendamento, lembretes e cartão fidelidade.",
+    descricao: "14 dias grátis com os recursos do Profissional: link de agendamento, lembretes e cartão fidelidade.",
     para: "",
     itens: [],
     // mesmo nível do Profissional desde 21/12/2026 (antes era o do Essencial): o link e os avisos no celular são o que
@@ -80,7 +80,7 @@ export const PLANOS = {
 export type Plano = keyof typeof PLANOS;
 
 /** Duração do teste grátis, contada a partir da aprovação da conta pelo admin. */
-export const DIAS_TESTE = 5; // 5 dias desde 12/11/2026 (antes 3). Textos fixos: grep "5 dias"
+export const DIAS_TESTE = 14; // 14 dias desde 21/12/2026 (5 desde 12/11, antes 3). Textos fixos: grep "14 dias"
 
 export const RECURSOS = {
   lembretes: { nome: "Lembretes", planoMinimo: "profissional" as Plano },
